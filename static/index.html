@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ML Tutor</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:auto;padding:20px;background:#f3f6fb;color:#172033}
+button,select,input{font:inherit;padding:6px}
+.card{margin:0 8px 8px 0;text-align:left;background:#fff;border:2px solid #c7d2e5;border-radius:8px;cursor:pointer}
+.card.on{border-color:#2447d8}
+.tbl{overflow-x:auto}td{padding:4px 8px;border-bottom:1px solid #c7d2e5}
+li{margin-bottom:16px}pre{background:#fff;padding:10px;overflow:auto}
+</style>
+<h1>ML Tutor</h1><p>Pick an algorithm, upload a CSV, and watch each step.</p>
+<div id="cards"></div>
+<p><input type="file" id="file" accept=".csv"></p>
+<div id="setup" hidden>
+<p>Predict <select id="target"></select></p>
+<p>Check the input columns and fix any wrong type.</p>
+<div class="tbl"><table id="cols"></table></div>
+<p>Correlation threshold <input type="range" id="th" min="0" max="0.8" step="0.05" value="0.1"> <output id="thv">0.1</output></p>
+<button id="run">Run</button>
+</div>
+<p id="msg" role="status"></p><ol id="steps"></ol>
+<script>
+const $=id=>document.getElementById(id);let algo="regression",fileId,columns=[];
+const el=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;return e};
+async function api(url,opts){const r=await fetch(url,opts),d=await r.json();if(!r.ok)throw Error(typeof d.detail=="string"?d.detail:"Request failed");return d}
+const fail=e=>{$("msg").textContent=e.message;$("run").disabled=false};
+api("/api/algorithms").then(list=>list.forEach(a=>{const b=el("button");b.className="card"+(a.id==algo?" on":"");b.append(el("strong",a.name),el("br"),a.about);
+b.onclick=()=>{algo=a.id;document.querySelectorAll(".card").forEach(c=>c.classList.toggle("on",c==b))};$("cards").append(b)})).catch(fail);
+$("th").oninput=e=>$("thv").value=e.target.value;
+$("file").onchange=async e=>{const body=new FormData();body.append("file",e.target.files[0]);$("setup").hidden=true;$("steps").textContent="";$("msg").textContent="Reading file…";
+try{const d=await api("/api/upload",{method:"POST",body});fileId=d.file_id;$("cols").textContent="";$("target").textContent="";
+columns=d.columns.map(c=>{$("target").append(new Option(c.name,c.name));const box=el("input");box.type="checkbox";box.checked=c.type!="ignore";
+const sel=el("select");["number","category","ordered","ignore"].forEach(t=>sel.append(new Option(t,t)));sel.value=c.type;
+const tr=el("tr");[box,c.name,sel,c.sample].forEach(x=>{const td=el("td");td.append(x);tr.append(td)});$("cols").append(tr);return{name:c.name,box,sel}});
+$("target").selectedIndex=columns.length-1;$("setup").hidden=false;$("msg").textContent=d.rows+" rows loaded."}catch(x){fail(x)}};
+$("run").onclick=async()=>{const target=$("target").value;$("run").disabled=true;$("steps").textContent="";$("msg").textContent="Working…";
+try{const {job_id}=await api("/api/train",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,algorithm:algo,target,threshold:+$("th").value,
+features:columns.filter(c=>c.box.checked&&c.sel.value!="ignore"&&c.name!=target).map(c=>c.name),types:Object.fromEntries(columns.map(c=>[c.name,c.sel.value]))})});poll(job_id)}catch(x){fail(x)}};
+async function poll(id){try{const j=await api("/api/jobs/"+id);$("steps").textContent="";
+j.steps.forEach(s=>{const li=el("li");li.append(el("strong",s.title),el("div",s.text));if(s.values!=null)li.append(el("pre",typeof s.values=="string"?s.values:JSON.stringify(s.values,null,1)));$("steps").append(li)});
+if(j.status=="running")return setTimeout(()=>poll(id),700);$("msg").textContent=j.status=="done"?"Done.":j.error;$("run").disabled=false}catch(x){fail(x)}}
+</script>

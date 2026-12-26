@@ -1,0 +1,46 @@
+import io
+import pandas as pd
+from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from . import jobs, pipeline, storage, train
+from .algorithms import REGISTRY
+
+app = FastAPI()
+LIMIT = 5 * 1024 * 1024
+
+class Request(BaseModel):
+    file_id: str
+    algorithm: str
+    target: str
+    features: list[str]
+    types: dict[str, str]
+    threshold: float = 0.1
+
+@app.get("/api/algorithms")
+def algorithms():
+    return [{"id": k, "name": a.name, "about": a.about} for k, a in REGISTRY.items()]
+
+@app.post("/api/upload")
+def upload(file: UploadFile):
+    data = file.file.read(LIMIT + 1)
+    if len(data) > LIMIT: raise HTTPException(413, "File is larger than 5 MB.")
+    try:
+        df = pd.read_csv(io.BytesIO(data))
+    except Exception:
+        raise HTTPException(400, "Could not read this file as CSV.")
+    return {"file_id": storage.save(data), "rows": len(df),
+            "columns": [{"name": c, "type": pipeline.guess_type(df[c]),
+                         "sample": ", ".join(map(str, df[c].dropna().unique()[:3]))} for c in df]}
+
+@app.post("/api/train")
+def start(req: Request):
+    if req.algorithm not in REGISTRY: raise HTTPException(404, "Unknown algorithm.")
+    return {"job_id": jobs.submit(lambda log: train.run(req, log))}
+
+@app.get("/api/jobs/{job_id}")
+def status(job_id: str):
+    if job_id not in jobs.jobs: raise HTTPException(404, "Job not found.")
+    return jobs.jobs[job_id]
+
+app.mount("/", StaticFiles(directory="static", html=True))
