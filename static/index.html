@@ -1,12 +1,38 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ML Tutor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Atkinson+Hyperlegible&display=swap" rel="stylesheet">
 <style>
-body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:auto;padding:20px;background:#f3f6fb;color:#172033}
-button,select,input{font:inherit;padding:6px}
-.card{margin:0 8px 8px 0;text-align:left;background:#fff;border:2px solid #c7d2e5;border-radius:8px;cursor:pointer}
-.card.on{border-color:#2447d8}
-.tbl{overflow-x:auto}td{padding:4px 8px;border-bottom:1px solid #c7d2e5}
-li{margin-bottom:16px}pre{background:#fff;padding:10px;overflow:auto}
+body{font:17px/1.55 'Atkinson Hyperlegible',system-ui,sans-serif;max-width:820px;margin:auto;padding:24px;background:#0f2a33 linear-gradient(#ffffff0a 1px,transparent 1px) 0 0/100% 28px;color:#eef6f4}
+h1{font:800 clamp(2.6rem,9vw,4.8rem)/1 'Bricolage Grotesque',sans-serif;margin:8px 0}
+#hero{width:100%;height:150px}
+#hero circle{fill:#7fe0c3;animation:pop .5s backwards}
+#hero path{stroke:#ffc857;stroke-width:4;fill:none;stroke-dasharray:800;animation:draw 2s .9s backwards}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+button,select,input{font:inherit;padding:8px;border-radius:8px}
+button{cursor:pointer;background:#ffc857;color:#172033;border:0;transition:transform .2s,box-shadow .2s}
+button:hover{transform:translateY(-4px);box-shadow:0 10px 20px #0006}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7fe0c3}
+button:disabled{opacity:.6;animation:pulse 1s infinite alternate}
+.card{text-align:left;padding:18px;background:#17414d;color:#eef6f4;border:2px solid #2e6875}
+.card strong{display:block;font:800 1.2rem 'Bricolage Grotesque',sans-serif}
+.card.on{background:#ffc857;color:#172033;border-color:#ffc857}
+#file{width:100%;box-sizing:border-box;padding:28px;border:2px dashed #7fe0c3}
+#setup:not([hidden]){animation:rise .5s}
+.tbl{overflow-x:auto}td{padding:6px 10px;border-bottom:1px solid #2e6875}
+#steps{list-style:none;padding:0 0 0 22px;border-left:3px solid #2e6875}
+li{position:relative;margin-bottom:22px;animation:rise .5s backwards}
+li:before{content:"";position:absolute;left:-31px;top:6px;width:15px;height:15px;border-radius:50%;background:#7fe0c3;animation:pop .5s backwards;animation-delay:inherit}
+pre{background:#08191f;padding:12px;border-radius:8px;overflow:auto}
+.bar{display:grid;grid-template-columns:minmax(80px,1fr) 2fr auto;gap:10px;align-items:center}
+.bar i{height:12px;background:#ffc857;border-radius:6px;transform-origin:left;animation:grow .8s backwards;animation-delay:inherit}
+.bar i.neg{background:#ff8a80}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes pop{from{transform:scale(0);transform-origin:center}}
+@keyframes draw{from{stroke-dashoffset:800}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes pulse{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 </style>
+<svg id="hero" viewBox="0 0 610 150" aria-hidden="true"><circle cx="20" cy="128" r="6" style="animation-delay:0.00s;transform-origin:20px 128px"/><circle cx="75" cy="118" r="6" style="animation-delay:0.08s;transform-origin:75px 118px"/><circle cx="130" cy="122" r="6" style="animation-delay:0.16s;transform-origin:130px 122px"/><circle cx="190" cy="96" r="6" style="animation-delay:0.24s;transform-origin:190px 96px"/><circle cx="250" cy="100" r="6" style="animation-delay:0.32s;transform-origin:250px 100px"/><circle cx="310" cy="80" r="6" style="animation-delay:0.40s;transform-origin:310px 80px"/><circle cx="370" cy="84" r="6" style="animation-delay:0.48s;transform-origin:370px 84px"/><circle cx="430" cy="58" r="6" style="animation-delay:0.56s;transform-origin:430px 58px"/><circle cx="490" cy="62" r="6" style="animation-delay:0.64s;transform-origin:490px 62px"/><circle cx="550" cy="36" r="6" style="animation-delay:0.72s;transform-origin:550px 36px"/><circle cx="590" cy="30" r="6" style="animation-delay:0.80s;transform-origin:590px 30px"/><path d="M10 135 L600 28"/></svg>
 <h1>ML Tutor</h1><p>Pick an algorithm, upload a CSV, and watch each step.</p>
 <div id="cards"></div>
 <p><input type="file" id="file" accept=".csv"></p>
@@ -35,7 +61,11 @@ $("target").selectedIndex=columns.length-1;$("setup").hidden=false;$("msg").text
 $("run").onclick=async()=>{const target=$("target").value;$("run").disabled=true;$("steps").textContent="";$("msg").textContent="Working…";
 try{const {job_id}=await api("/api/train",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,algorithm:algo,target,threshold:+$("th").value,
 features:columns.filter(c=>c.box.checked&&c.sel.value!="ignore"&&c.name!=target).map(c=>c.name),types:Object.fromEntries(columns.map(c=>[c.name,c.sel.value]))})});poll(job_id)}catch(x){fail(x)}};
-async function poll(id){try{const j=await api("/api/jobs/"+id);$("steps").textContent="";
-j.steps.forEach(s=>{const li=el("li");li.append(el("strong",s.title),el("div",s.text));if(s.values!=null)li.append(el("pre",typeof s.values=="string"?s.values:JSON.stringify(s.values,null,1)));$("steps").append(li)});
+function show(v){if(typeof v=="object"&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x=="number")){
+const box=el("div"),max=Math.max(...Object.values(v).map(Math.abs))||1;
+for(const [k,n] of Object.entries(v)){const row=el("div"),bar=el("i");row.className="bar";bar.style.width=Math.abs(n)/max*100+"%";if(n<0)bar.className="neg";const track=el("div");track.append(bar);row.append(el("span",k),track,el("span",+n.toFixed(4)));box.append(row)}return box}
+return el("pre",typeof v=="string"?v:JSON.stringify(v,null,1))}
+async function poll(id){try{const j=await api("/api/jobs/"+id);
+j.steps.slice($("steps").children.length).forEach((s,i)=>{const li=el("li");li.style.animationDelay=i*.35+"s";li.append(el("strong",s.title),el("div",s.text));if(s.values!=null)li.append(show(s.values));$("steps").append(li)});
 if(j.status=="running")return setTimeout(()=>poll(id),700);$("msg").textContent=j.status=="done"?"Done.":j.error;$("run").disabled=false}catch(x){fail(x)}}
 </script>
