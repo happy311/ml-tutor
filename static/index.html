@@ -77,7 +77,9 @@ const box=el("div"),key=el("div");[...c.lines.map((s,i)=>[s.name,i]),...c.dots.m
 function show(v){if(v.chart)return graph(v.chart);if(typeof v=="object"&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x=="number")){
 const box=el("div"),max=Math.max(...Object.values(v).map(Math.abs))||1;
 for(const [k,n] of Object.entries(v)){const row=el("div"),bar=el("i");row.className="bar";bar.style.width=Math.abs(n)/max*100+"%";if(n<0)bar.className="neg";const track=el("div");track.append(bar);row.append(el("span",k),track,el("span",+n.toFixed(4)));box.append(row)}return box}
-return el("pre",typeof v=="string"?v:JSON.stringify(v,null,1))}
+if(typeof v=="string")return el("pre",v);
+if(Array.isArray(v)&&v.every(x=>typeof x!="object"))return el("div",v.join(", "));
+const box=el("div");for(const [k,x] of Object.entries(v)){box.append(el("strong",Array.isArray(v)?"Row "+(+k+1):k),typeof x=="object"?show(x):el("div",x))}return box}
 async function poll(id){try{const j=await api("/api/jobs/"+id);
 j.steps.slice($("steps").children.length).forEach((s,i)=>{const li=el("li");li.style.animationDelay=Math.min(i*.35,4)+"s";li.append(el("strong",s.title),el("div",s.text));if(s.values!=null)li.append(show(s.values));$("steps").append(li)});
 if(j.status=="running")return setTimeout(()=>poll(id),700);$("msg").textContent=j.status=="done"?"Done.":j.error;$("run").disabled=false}catch(x){fail(x)}}

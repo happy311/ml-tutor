@@ -146,8 +146,8 @@ def race(X, y, kind, log):
     for name, rule in RULES.items():
         path, losses = optimize(name, grad, loss, np.array([-2.0, 2.0]))
         runs[name] = path, losses
-        log(name, f"{rule} Final loss {losses[-1]:.4f}, weight {path[-1][0]:.3f}, bias {path[-1][1]:.3f}.",
-            chart("weight", "bias", [series(name, path[:, 0], path[:, 1])]))
+    log("The update rules", " ".join(f"{n}: {r}" for n, r in RULES.items()))
+    log("Final loss by optimizer", "Shorter bar is better.", {n: l[-1] for n, (p, l) in runs.items()})
     log("Race: loss over time", "Lower and sooner is better. Results depend on the learning rates chosen.",
         chart("step", "loss", [series(n, range(len(l)), l) for n, (p, l) in runs.items()]))
     log("Race: paths through weight space", "All start at the same point and head for the minimum.",
