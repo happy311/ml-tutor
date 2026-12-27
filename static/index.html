@@ -74,7 +74,14 @@ c.lines.forEach((s,i)=>root.append(svg("polyline",{points:s.pts.map(p=>X(p[0])+"
 const label=(x,y,t,a="start")=>root.append(svg("text",{x,y,fill:"#eef6f4","font-size":12,"text-anchor":a},t));
 label(50,278,+x0.toFixed(2));label(570,278,+(x0+dx).toFixed(2),"end");label(310,295,c.x,"middle");label(45,260,+y0.toFixed(2),"end");label(45,24,+(y0+dy).toFixed(2),"end");label(50,12,c.y);
 const box=el("div"),key=el("div");[...c.lines.map((s,i)=>[s.name,i]),...c.dots.map((s,i)=>[s.name,c.region.length?i:i+1])].forEach(([n,i])=>{const t=el("span","● "+n+"  ");t.style.color=COL[i%5];key.append(t)});box.append(root,key);return box}
-function show(v){if(v.chart)return graph(v.chart);if(typeof v=="object"&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x=="number")){
+function treeGraph(root){let leaf=0,deep=0;const place=(n,d)=>{deep=Math.max(deep,d);n.d=d;if(n.kids){n.kids.forEach(k=>place(k,d+1));n.x=(n.kids[0].x+n.kids[1].x)/2}else n.x=leaf++};place(root,0);
+const W=Math.max(leaf*130,300),H=deep*90+60,pic=svg("svg",{viewBox:"0 0 "+W+" "+H,width:W,height:H,role:"img","aria-label":"decision tree"});
+const X=n=>n.x*130+(W-leaf*130)/2+65,Y=n=>n.d*90+8;
+const add=n=>{(n.kids||[]).forEach((k,i)=>{pic.append(svg("line",{x1:X(n),y1:Y(n)+44,x2:X(k),y2:Y(k),stroke:"#7fe0c3","stroke-width":2}));pic.append(svg("text",{x:(X(n)+X(k))/2,y:(Y(n)+44+Y(k))/2,fill:"#eef6f4","font-size":11,"text-anchor":"middle"},i?"no":"yes"));add(k)});
+pic.append(svg("rect",{x:X(n)-60,y:Y(n),width:120,height:44,rx:8,fill:n.kids?"#ffc857":"#7fe0c3"}));
+[n.label.length>19?n.label.slice(0,18)+"…":n.label,n.rows+" rows"].forEach((t,i)=>{const e=svg("text",{x:X(n),y:Y(n)+18+i*17,fill:"#172033","font-size":12,"text-anchor":"middle"},t);e.append(svg("title",{},n.label));pic.append(e)})};add(root);
+const box=el("div");box.className="tbl";box.append(pic);return box}
+function show(v){if(v.tree)return treeGraph(v.tree);if(v.chart)return graph(v.chart);if(typeof v=="object"&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x=="number")){
 const box=el("div"),max=Math.max(...Object.values(v).map(Math.abs))||1;
 for(const [k,n] of Object.entries(v)){const row=el("div"),bar=el("i");row.className="bar";bar.style.width=Math.abs(n)/max*100+"%";if(n<0)bar.className="neg";const track=el("div");track.append(bar);row.append(el("span",k),track,el("span",+n.toFixed(4)));box.append(row)}return box}
 if(typeof v=="string")return el("pre",v);

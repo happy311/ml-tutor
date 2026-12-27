@@ -6,7 +6,8 @@ from sklearn.model_selection import KFold, cross_val_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler as Scale, PolynomialFeatures
 from sklearn.svm import SVC, SVR
-from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor, export_text
+from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
+from .algorithms import draw
 
 def pts(x, y):
     return [[float(a), float(b)] for a, b in zip(x, y)][:200]
@@ -85,7 +86,7 @@ def tree(Xtr, ytr, Xte, yte, names, task, log):
             series("gini", p, 2 * p * (1 - p)), series("entropy", p, -p * np.log2(p) - (1 - p) * np.log2(1 - p))]))
     for crit in (["gini", "entropy"] if clf else ["squared_error", "absolute_error"]):
         m = cls(criterion=crit, max_depth=4, random_state=0).fit(Xtr, ytr)
-        log(f"Tree using {crit}", f"Training score {m.score(Xtr, ytr):.3f}, testing score {m.score(Xte, yte):.3f}.", export_text(m, feature_names=names))
+        log(f"Tree using {crit}", f"Training score {m.score(Xtr, ytr):.3f}, testing score {m.score(Xte, yte):.3f}.", {"tree": draw(m, names)})
     full = cls(random_state=0).fit(Xtr, ytr)
     alphas = np.unique(np.clip(full.cost_complexity_pruning_path(Xtr, ytr).ccp_alphas, 0, None))[:-1]
     if len(alphas) == 0: return
@@ -98,7 +99,7 @@ def tree(Xtr, ytr, Xte, yte, names, task, log):
     cv = KFold(3, shuffle=True, random_state=0)
     best = ms[int(np.argmax([cross_val_score(m, Xtr, ytr, cv=cv).mean() for m in ms]))]
     log("Before and after pruning", f"Cross-validation on training data chose this size: {full.get_n_leaves()} leaves cut to {best.get_n_leaves()}. "
-        f"Testing score went from {full.score(Xte, yte):.3f} to {best.score(Xte, yte):.3f}.", export_text(best, feature_names=names, max_depth=5))
+        f"Testing score went from {full.score(Xte, yte):.3f} to {best.score(Xte, yte):.3f}.", {"tree": draw(best, names)})
 
 LABS = {"regression": regression, "svm": svm, "tree": tree}
 

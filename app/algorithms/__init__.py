@@ -1,8 +1,23 @@
 import numpy as np
 from sklearn.linear_model import LinearRegression
 from sklearn.svm import SVC, SVR
-from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor, export_text
+from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from .base import Algorithm
+
+def draw(m, names, i=0, depth=0):
+    """Turns a fitted tree into nested nodes for the page (first 4 levels)."""
+    t = m.tree_
+    rows = int(t.n_node_samples[i])
+    if hasattr(m, "classes_"):
+        result = f"class {m.classes_[t.value[i][0].argmax()]}"
+    else:
+        result = f"value {t.value[i][0][0]:.2f}"
+    if t.children_left[i] == -1:
+        return {"label": result, "rows": rows}
+    if depth == 4:
+        return {"label": "more splits below", "rows": rows}
+    return {"label": f"{names[t.feature[i]]} ≤ {t.threshold[i]:.2f}", "rows": rows,
+            "kids": [draw(m, names, c, depth + 1) for c in (t.children_left[i], t.children_right[i])]}
 
 class Regression(Algorithm):
     name, about, tasks = "Linear regression", "Predict a number with an equation.", ("regression",)
@@ -33,7 +48,7 @@ class Tree(Algorithm):
         cls = DecisionTreeClassifier if task == "classification" else DecisionTreeRegressor
         return cls(max_depth=4, random_state=0)
     def explain(self, m, names, task, log):
-        log("The tree", "Read from the top: follow the condition that is true for your row.", export_text(m, feature_names=names))
+        log("The tree", "Read from the top: follow the condition that is true for your row.", {"tree": draw(m, names)})
         log("Feature importance", "Share of the tree's improvement that came from each feature.",
             {n: round(float(v), 3) for n, v in zip(names, m.feature_importances_)})
 
