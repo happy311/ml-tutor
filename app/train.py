@@ -1,7 +1,7 @@
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
-from . import pipeline, storage
+from . import compare, pipeline, storage
 from .algorithms import REGISTRY
 
 def run(req, log):
@@ -31,6 +31,7 @@ def run(req, log):
 
     keep = pipeline.select(Xtr, ytr, req.threshold, task, log)
     Xtr, Xte = Xtr[keep], Xte[keep]
+    raw = Xtr, Xte
     if algo.scale:
         sc = StandardScaler().fit(Xtr)
         Xtr, Xte = sc.transform(Xtr), sc.transform(Xte)
@@ -41,3 +42,4 @@ def run(req, log):
     algo.explain(model, keep, task, log)
     metric = "R²" if task == "regression" else "Accuracy"
     log("Test result", f"{metric} on unseen rows: {model.score(Xte, yte):.3f}")
+    compare.LABS[req.algorithm](raw[0], ytr, raw[1], yte, keep, task, log)

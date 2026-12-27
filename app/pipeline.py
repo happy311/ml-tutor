@@ -28,11 +28,11 @@ def encode(df, features, types, log):
             order = sorted(found, key=lambda v: (rank.get(v.lower(), 3), v))
             mapping = {v: i for i, v in enumerate(order)}
             parts.append(s.map(mapping).rename(col))
-            log(f"Label encoded {col}", "Each value became a number, keeping an order.", mapping)
+            log(f"Label encoded {col}", "Why label encoding: you marked this as ordered, so one column of ranks keeps that order (low < high). Check the ranking below. Its drawback is that it treats the gaps as equal.", mapping)
         else:
             d = pd.get_dummies(s, prefix=col, drop_first=True, dtype=float)
             parts.append(d)
-            log(f"One-hot encoded {col}", "Each value got its own 0/1 column (the first is the baseline).", list(d.columns))
+            log(f"One-hot encoded {col}", "Why one-hot: these values have no order. Numbering them 0, 1, 2 would tell the model that one is bigger than another, so each gets a 0/1 column. The first is the baseline, because it is implied when the rest are 0.", {v: {c: int(c == f"{col}_{v}") for c in d.columns} for v in sorted(s.unique())[:5]})
     if not parts: raise ValueError("Pick at least one input column.")
     return pd.concat(parts, axis=1)
 
