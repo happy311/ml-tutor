@@ -212,3 +212,85 @@ LABS = {
     "regression": with_extra(regression, lambda a, ya, b, yb, n, t, log: weights_lab(a, ya, n, log)),
     "svm": with_extra(svm, lambda a, ya, b, yb, n, t, log: margin_lab(a, ya, n, t, log)),
     "tree": with_extra(tree, split_lab)}
+
+def results(model, Xte, yte, task, log):
+    if task == "regression":
+        actual = yte.to_numpy(float)
+        ends = [actual.min(), actual.max()]
+        log("Actual against predicted", "The closer the dots are to the line, the better.",
+            chart("actual", "predicted", [series("perfect", ends, ends)], [series("test rows", actual, model.predict(Xte))]))
+    else:
+        pred, actual = model.predict(Xte), yte.to_numpy()
+        for c in sorted(np.unique(actual)):
+            got, counts = np.unique(pred[actual == c], return_counts=True)
+            log(f"Test rows that are really {c}", "What the model predicted for them.",
+                {f"predicted {g}": int(n) for g, n in zip(got, counts)})
+
+def svm_pictures(Xtr, ytr, Xte, yte, names, task, log):
+    clf = task == "classification"
+    cols = names[:2] if clf else names[:1]
+    a, b = Xtr[cols].to_numpy(float)[:600], Xte[cols].to_numpy(float)[:600]
+    ya, yb = ytr.iloc[:600], yte.iloc[:600]
+    sc = Scale().fit(a)
+    z = sc.transform(a)
+    if clf and len(cols) == 2 and ya.nunique() == 2:
+        m = SVC(kernel="linear").fit(z, ya)
+        w, c = m.coef_[0], m.intercept_[0]
+        j = int(np.argmax(np.abs(w))); k = 1 - j
+        lines = []
+        for label, level in [("boundary", 0), ("margin −1", -1), ("margin +1", 1)]:
+            free = np.linspace(z[:, k].min(), z[:, k].max(), 100)
+            solved = (level - c - w[k] * free) / (w[j] or 1e-9)
+            p = np.zeros((100, 2)); p[:, k] = free; p[:, j] = solved
+            keep = (solved >= z[:, j].min() - 1) & (solved <= z[:, j].max() + 1)
+            if keep.sum() > 1: lines.append(series(label, p[keep, 0], p[keep, 1]))
+        dots = [series(f"class {v}", z[ya == v, 0], z[ya == v, 1]) for v in m.classes_]
+        dots.append(series("support vectors", m.support_vectors_[:, 0], m.support_vectors_[:, 1]))
+        log("Margin and support vectors", f"Axes are scaled {cols[0]} and {cols[1]}. Only the support vectors decide where the boundary goes.",
+            chart(cols[0], cols[1], lines, dots))
+    elif not clf:
+        y = ya.to_numpy(float); ys = (y - y.mean()) / (y.std() or 1)
+        m = SVR(kernel="linear", epsilon=0.1).fit(z, ys)
+        x = np.linspace(z.min(), z.max(), 100); f = m.predict(x.reshape(-1, 1))
+        log("The SVR tube", "Points inside the tube cost nothing. Points on or outside it are the support vectors (both axes scaled).",
+            chart(cols[0], "target", [series("fit", x, f), series("upper edge", x, f + 0.1), series("lower edge", x, f - 0.1)],
+                  [series("rows", z[:, 0], ys), series("support vectors", z[m.support_, 0], ys[m.support_])]))
+    model = make_pipeline(Scale(), (SVC if clf else SVR)(kernel="linear"))
+    if not clf: model = TTR(regressor=model, transformer=Scale())
+    Cs = np.logspace(-2, 2, 9)
+    scores = []
+    for v in Cs:
+        name = "svc__C" if clf else "regressor__svr__C"
+        model.set_params(**{name: v}).fit(a, ya)
+        scores.append((model.score(a, ya), max(model.score(b, yb), -1)))
+    log("Effect of C", "Small C allows more mistakes for a wider margin. Large C tries hard to fit every point.",
+        chart("log10(C)", "score", [series("training", np.log10(Cs), [s[0] for s in scores]),
+                                    series("testing", np.log10(Cs), [s[1] for s in scores])]))
+    results(model.set_params(**{name: 1}).fit(a, ya), b, yb, task, log)
+
+def tree_pictures(Xtr, ytr, Xte, yte, names, task, log):
+    clf = task == "classification"
+    cls = DecisionTreeClassifier if clf else DecisionTreeRegressor
+    cols = names[:2] if clf else names[:1]
+    a, ya = Xtr[cols].to_numpy(float), ytr
+    for depth in [1, 2, 4, None]:
+        m = cls(max_depth=depth, random_state=0).fit(a, ya)
+        title = f"Depth {depth}" if depth else "No depth limit"
+        if not clf:
+            log(title, "A tree predicts in flat steps. More depth means more steps.",
+                chart(cols[0], "target", [series(title, *curve(m, a, ya.to_numpy(float), a, ya.to_numpy(float)))],
+                      [series("training data", a[:, 0], ya)]))
+        elif len(cols) == 2:
+            gx, gy = [np.linspace(a[:, i].min(), a[:, i].max(), 30) for i in (0, 1)]
+            grid = np.array([[x, y] for x in gx for y in gy])
+            index = {c: i for i, c in enumerate(m.classes_)}
+            log(title, "Each split cuts the plane with a straight line. Too many cuts chase single points.",
+                chart(cols[0], cols[1], dots=[series(str(c), a[ya == c, 0], a[ya == c, 1]) for c in m.classes_],
+                      region=[[float(p[0]), float(p[1]), index[c]] for p, c in zip(grid, m.predict(grid))]))
+    full = cls(max_depth=4, random_state=0).fit(Xtr, ytr)
+    log("Which features matter", "Longer bar means the feature did more of the work.",
+        {n: float(v) for n, v in zip(names, full.feature_importances_)})
+    results(full, Xte, yte, task, log)
+
+LABS["svm"] = with_extra(LABS["svm"], svm_pictures)
+LABS["tree"] = with_extra(LABS["tree"], tree_pictures)
