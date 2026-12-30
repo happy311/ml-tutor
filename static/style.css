@@ -1,0 +1,9 @@
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Geist:wght@400;500&display=swap");
+body{margin:0;background:#FBF9F6;color:#1B1C1A;font:15px/1.55 Geist,system-ui,sans-serif}h1,h2,h3,header b{font-family:Outfit,sans-serif;line-height:1.2}h1{font-size:2.2rem}
+header{display:flex;flex-wrap:wrap;gap:18px;align-items:center;padding:14px 24px;border-bottom:1px solid #E1BFB5}header button{margin-left:auto}a{color:#9B2F00}
+main{max-width:1100px;margin:auto;padding:24px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.card{background:#fff;border:1px solid #E1BFB5;border-radius:12px;padding:22px;transition:transform .2s}.card:hover{transform:translateY(-3px)}
+.tag{display:inline-block;background:#DBEAFE;color:#1E3A8A;border-radius:20px;padding:2px 10px;font-size:12px}
+.btn,button{display:inline-block;background:#9B2F00;color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;text-decoration:none;cursor:pointer}
+input{font:inherit;padding:10px;border:1px solid #E1BFB5;border-radius:8px;width:100%;box-sizing:border-box;margin:5px 0 12px}
+.login{max-width:400px;margin-top:8vh}

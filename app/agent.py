@@ -18,10 +18,10 @@ def brief(v):
         return f"(graph of {c['y']} against {c['x']}) " + "; ".join(notes)
     return json.dumps(v, default=str)[:1500]
 
-def context(file_id, job_id):
+def context(csv, job_id):
     parts = []
-    if file_id:
-        df = storage.load(file_id)
+    if csv:
+        df = storage.load(csv)
         parts.append(f"Dataset: {len(df)} rows. Columns: {list(df.columns)[:40]}\n"
                      f"Summary:\n{df.describe(include='all').round(3).to_string()[:4000]}\n"
                      f"First rows:\n{df.head(5).to_string()[:1500]}")
@@ -47,11 +47,11 @@ def openai(key, system, history):
          "messages": [{"role": "system", "content": system}, *history]})
     return data["choices"][0]["message"]["content"]
 
-def ask(history, file_id, job_id):
+def ask(history, csv, job_id):
     """Tries Anthropic first; uses OpenAI if the key is missing or the call fails."""
     recent = history[-9:]
     if recent[0]["role"] != "user": recent = recent[1:]
-    system = SYSTEM + "\n\n" + context(file_id, job_id)
+    system = SYSTEM + "\n\n" + context(csv, job_id)
     for env, call in [("ANTHROPIC_API_KEY", anthropic), ("OPENAI_API_KEY", openai)]:
         key = os.getenv(env)
         if not key: continue

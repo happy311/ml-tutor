@@ -7,6 +7,7 @@ jobs = {}
 
 def submit(fn):
     jid = uuid.uuid4().hex
+    while len(jobs) >= 20: jobs.pop(next(iter(jobs)))
     job = jobs[jid] = {"status": "running", "steps": []}
     def log(title, text, values=None):
         job["steps"].append({"title": title, "text": text, "values": values})

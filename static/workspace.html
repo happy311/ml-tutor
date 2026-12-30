@@ -1,0 +1,127 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ML Tutor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Atkinson+Hyperlegible&display=swap" rel="stylesheet">
+<style>
+body{font:17px/1.55 'Atkinson Hyperlegible',system-ui,sans-serif;margin:0;padding:0;background:#faf7f2;color:#2b2118}
+h1{font:800 clamp(2.6rem,9vw,4.8rem)/1 'Bricolage Grotesque',sans-serif;margin:8px 0}
+#hero{width:100%;height:150px}
+#hero circle{fill:#1f9d7a;animation:pop .5s backwards}
+#hero path{stroke:#e8730c;stroke-width:4;fill:none;stroke-dasharray:800;animation:draw 2s .9s backwards}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+button,select,input{font:inherit;padding:8px;border-radius:8px}
+button{cursor:pointer;background:#e8730c;color:#172033;border:0;transition:transform .2s,box-shadow .2s}
+button:hover{transform:translateY(-4px);box-shadow:0 10px 20px #0006}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1f9d7a}
+button:disabled{opacity:.6;animation:pulse 1s infinite alternate}
+.card{text-align:left;padding:18px;background:#fff;color:#2b2118;border:2px solid #eadfd2}
+.card strong{display:block;font:800 1.2rem 'Bricolage Grotesque',sans-serif}
+.card.on{background:#e8730c;color:#172033;border-color:#e8730c}
+#file{width:100%;box-sizing:border-box;padding:28px;border:2px dashed #1f9d7a}
+#setup:not([hidden]){animation:rise .5s}
+.tbl{overflow-x:auto}td{padding:6px 10px;border-bottom:1px solid #eadfd2}
+#steps{list-style:none;padding:0 0 0 22px;border-left:3px solid #eadfd2}
+li{position:relative;margin-bottom:22px;animation:rise .5s backwards}
+li:before{content:"";position:absolute;left:-31px;top:6px;width:15px;height:15px;border-radius:50%;background:#1f9d7a;animation:pop .5s backwards;animation-delay:inherit}
+pre{background:#fdf3e8;padding:12px;border-radius:8px;overflow:auto}
+.bar{display:grid;grid-template-columns:minmax(80px,1fr) 2fr auto;gap:10px;align-items:center}
+.bar i{height:12px;background:#e8730c;border-radius:6px;transform-origin:left;animation:grow .8s backwards;animation-delay:inherit}
+.bar i.neg{background:#ff8a80}
+.line{stroke-dasharray:1;animation:draw1 1.2s backwards}
+@keyframes draw1{from{stroke-dashoffset:1}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes pop{from{transform:scale(0);transform-origin:center}}
+@keyframes draw{from{stroke-dashoffset:800}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes pulse{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
+header{display:flex;gap:20px;align-items:center;flex-wrap:wrap;padding:12px 24px;background:#fff;border-bottom:1px solid #eadfd2}
+header b{font:800 1.3rem 'Bricolage Grotesque',sans-serif}header span{padding:4px 12px;border-radius:20px;color:#8a7a68}header span.on{background:#fdebd8;color:#b25400}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:20px;align-items:start}
+.panel,aside{background:#fff;border:1px solid #eadfd2;border-radius:14px;padding:20px;margin-bottom:20px}
+.card,.card strong{color:#2b2118}.card.on,.card.on strong{color:#fff}button{color:#fff}
+#preview th,#preview td{padding:6px 12px;border-bottom:1px solid #eadfd2;text-align:left;white-space:nowrap}#preview .hit{background:#fdebd8;color:#b25400}
+aside{position:sticky;top:20px}#chat{height:50vh;overflow:auto}#chat div{padding:8px 12px;border-radius:12px;background:#f5efe7;margin:8px 0;white-space:pre-wrap}#chat .me{background:#fdebd8;margin-left:30px}
+#chips button{background:#fff;color:#b25400;border:1px solid #eadfd2;margin:0 6px 6px 0;font-size:.85rem}#q{width:100%;box-sizing:border-box}
+@media(max-width:850px){.layout{grid-template-columns:1fr}aside{position:static}}
+summary{cursor:pointer}
+@media print{header,aside,.panel,#pdf{display:none}.layout{display:block;padding:0}body{background:#fff}*{animation:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}li{break-inside:avoid}pre{white-space:pre-wrap}.tbl svg{max-width:100%;height:auto}}
+</style>
+<header><b>StudioML Tutor</b><a href="/">1. Learning paradigms</a><a href="/hub.html">2. Algorithms hub</a><a href="/workspace.html">3. CSV workspace</a></header>
+<div class="layout"><main>
+<section class="panel"><h2>Choose a CSV and pick what to predict</h2><p>Pick an algorithm, then upload your data.</p>
+<div id="cards"></div><p><input type="file" id="file" accept=".csv"></p>
+<div id="setup" hidden>
+<p>Predict <select id="target"></select></p>
+<p>Check the input columns and fix any wrong type.</p>
+<div class="tbl"><table id="cols"></table></div>
+<p>Correlation threshold <input type="range" id="th" min="0" max="0.8" step="0.05" value="0.1"> <output id="thv">0.1</output></p>
+<button id="run">Train model</button></div>
+<p id="msg" role="status"></p></section>
+<section class="panel" id="prev" hidden><h2>CSV preview</h2><div class="tbl"><table id="preview"></table></div></section>
+<h2 id="report"></h2><button id="pdf" hidden>Download summary (PDF)</button><ol id="steps"></ol></main>
+<aside><h3>Ask your tutor</h3><p><small>Questions, column summaries and a few rows are sent to Anthropic or OpenAI.</small></p>
+<div id="chat" aria-live="polite"></div><div id="chips"></div>
+<input id="q" placeholder="Ask about your data, then press Enter" aria-label="Question"></aside></div>
+<script>
+const $=id=>document.getElementById(id);let algo=new URLSearchParams(location.search).get("algo")||"regression",csvText,columns=[];
+const el=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;return e};
+async function api(url,opts){const r=await fetch(url,opts),d=await r.json();if(!r.ok)throw Error(typeof d.detail=="string"?d.detail:"Request failed");return d}
+const fail=e=>{$("msg").textContent=e.message;$("run").disabled=false};
+api("/api/algorithms").then(list=>list.forEach(a=>{const b=el("button");b.className="card"+(a.id==algo?" on":"");b.append(el("strong",a.name),el("br"),a.about);
+b.onclick=()=>{algo=a.id;clearRun();document.querySelectorAll(".card").forEach(c=>c.classList.toggle("on",c==b))};$("cards").append(b)})).catch(fail);
+$("th").oninput=e=>$("thv").value=e.target.value;
+$("file").onchange=async e=>{const body=new FormData();body.append("file",e.target.files[0]);$("setup").hidden=true;$("steps").textContent="";$("msg").textContent="Reading file…";
+try{const d=await api("/api/upload",{method:"POST",body});csvText=await e.target.files[0].text();clearRun();$("cols").textContent="";$("target").textContent="";
+columns=d.columns.map(c=>{$("target").append(new Option(c.name,c.name));const box=el("input");box.type="checkbox";box.checked=c.type!="ignore";
+const sel=el("select");["number","category","ordered","ignore"].forEach(t=>sel.append(new Option(t,t)));sel.value=c.type;
+const tr=el("tr");[box,c.name,sel,c.sample].forEach(x=>{const td=el("td");td.append(x);tr.append(td)});$("cols").append(tr);return{name:c.name,box,sel}});
+$("target").selectedIndex=columns.length-1;
+const paint=()=>{const t=$("preview"),hit=$("target").selectedIndex;t.textContent="";[columns.map(c=>c.name),...d.preview].forEach((r,n)=>{const tr=el("tr");r.forEach((v,i)=>{const c=el(n?"td":"th",v);if(i==hit)c.className="hit";tr.append(c)});t.append(tr)})};$("target").onchange=paint;paint();$("prev").hidden=false;jobId=null;$("setup").hidden=false;$("msg").textContent=d.rows+" rows loaded."}catch(x){fail(x)}};
+$("run").onclick=async()=>{clearRun();const target=$("target").value;$("report").textContent="Summary: "+algo+", predicting "+target+" ("+new Date().toLocaleDateString()+")";$("run").disabled=true;$("steps").textContent="";$("msg").textContent="Working…";
+try{const {job_id}=await api("/api/train",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({csv:csvText,algorithm:algo,target,threshold:+$("th").value,
+features:columns.filter(c=>c.box.checked&&c.sel.value!="ignore"&&c.name!=target).map(c=>c.name),types:Object.fromEntries(columns.map(c=>[c.name,c.sel.value]))})});jobId=job_id;poll(job_id)}catch(x){fail(x)}};
+const COL=["#e8730c","#1f9d7a","#ff8a80","#a9b8ff","#e6a8ff"];
+function svg(tag,at,text){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in at)e.setAttribute(k,at[k]);if(text!=null)e.textContent=text;return e}
+function graph(c){const all=[...c.region,...c.lines.flatMap(s=>s.pts),...c.dots.flatMap(s=>s.pts)];
+const range=i=>{const v=all.map(p=>p[i]),a=Math.min(...v),b=Math.max(...v);return[a,b-a||1]},[x0,dx]=range(0),[y0,dy]=range(1);
+const X=x=>50+(x-x0)/dx*520,Y=y=>260-(y-y0)/dy*240,root=svg("svg",{viewBox:"0 0 600 300",width:"100%",role:"img","aria-label":c.y+" against "+c.x});
+c.region.forEach(([x,y,k])=>root.append(svg("rect",{x:X(x)-9,y:Y(y)-4.2,width:18,height:8.4,fill:COL[k%5],opacity:.22})));
+c.dots.forEach((s,i)=>s.pts.forEach(p=>root.append(svg("circle",{cx:X(p[0]),cy:Y(p[1]),r:4,fill:COL[(c.region.length?i:i+1)%5]}))));
+c.lines.forEach((s,i)=>root.append(svg("polyline",{points:s.pts.map(p=>X(p[0])+","+Y(p[1])).join(" "),fill:"none",stroke:COL[i%5],"stroke-width":3,pathLength:1,class:"line"})));
+const label=(x,y,t,a="start")=>root.append(svg("text",{x,y,fill:"#2b2118","font-size":12,"text-anchor":a},t));
+label(50,278,+x0.toFixed(2));label(570,278,+(x0+dx).toFixed(2),"end");label(310,295,c.x,"middle");label(45,260,+y0.toFixed(2),"end");label(45,24,+(y0+dy).toFixed(2),"end");label(50,12,c.y);
+const box=el("div"),key=el("div");[...c.lines.map((s,i)=>[s.name,i]),...c.dots.map((s,i)=>[s.name,c.region.length?i:i+1])].forEach(([n,i])=>{const t=el("span","● "+n+"  ");t.style.color=COL[i%5];key.append(t)});box.append(root,key);return box}
+function treeGraph(root){let leaf=0,deep=0;const place=(n,d)=>{deep=Math.max(deep,d);n.d=d;if(n.kids){n.kids.forEach(k=>place(k,d+1));n.x=(n.kids[0].x+n.kids[1].x)/2}else n.x=leaf++};place(root,0);
+const W=Math.max(leaf*130,300),H=deep*90+60,pic=svg("svg",{viewBox:"0 0 "+W+" "+H,width:W,height:H,role:"img","aria-label":"decision tree"});
+const X=n=>n.x*130+(W-leaf*130)/2+65,Y=n=>n.d*90+8;
+const add=n=>{(n.kids||[]).forEach((k,i)=>{pic.append(svg("line",{x1:X(n),y1:Y(n)+44,x2:X(k),y2:Y(k),stroke:"#1f9d7a","stroke-width":2}));pic.append(svg("text",{x:(X(n)+X(k))/2,y:(Y(n)+44+Y(k))/2,fill:"#2b2118","font-size":11,"text-anchor":"middle"},i?"no":"yes"));add(k)});
+pic.append(svg("rect",{x:X(n)-60,y:Y(n),width:120,height:44,rx:8,fill:n.kids?"#e8730c":"#1f9d7a"}));
+[n.label.length>19?n.label.slice(0,18)+"…":n.label,n.rows+" rows"].forEach((t,i)=>{const e=svg("text",{x:X(n),y:Y(n)+18+i*17,fill:"#172033","font-size":12,"text-anchor":"middle"},t);e.append(svg("title",{},n.label));pic.append(e)})};add(root);
+const box=el("div");box.className="tbl";box.append(pic);return box}
+function grids(g){const box=el("div");box.style.cssText="display:flex;flex-wrap:wrap;gap:16px";
+for(const [name,d] of Object.entries(g)){const t=el("table"),head=el("tr");head.append(el("th",name),...d.cols.map(c=>el("th",c)));t.append(head);
+d.rows.forEach(([v,...bits])=>{const tr=el("tr");tr.append(el("td",v),...bits.map(b=>{const c=el("td",b?"■":"□");c.style.color="#e8730c";c.setAttribute("aria-label",b);return c}));t.append(tr)});box.append(t)}return box}
+function cutBars(v){const box=el("div"),max=Math.max(...Object.values(v.bars),v.cut)||1;
+for(const [k,n] of Object.entries(v.bars)){const row=el("div"),track=el("div"),bar=el("i");row.className="bar";bar.style.width=n/max*100+"%";if(n<v.cut)bar.style.background="#c9bfb3";track.append(bar);row.append(el("span",k),track,el("span",n));box.append(row)}
+box.append(el("small","Grey bars are below the threshold of "+v.cut+" and are dropped."));return box}
+function table(v){const t=el("table");for(const [k,n] of Object.entries(v)){const tr=el("tr");tr.append(el("td",k),el("td",n.toLocaleString()));t.append(tr)}return t}
+function show(v){if(v.grids)return grids(v.grids);if(v.bars)return cutBars(v);if(v.table)return table(v.table);if(v.tree)return treeGraph(v.tree);if(v.chart)return graph(v.chart);if(typeof v=="object"&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x=="number")){
+const box=el("div"),max=Math.max(...Object.values(v).map(Math.abs))||1;
+for(const [k,n] of Object.entries(v)){const row=el("div"),bar=el("i");row.className="bar";bar.style.width=Math.abs(n)/max*100+"%";if(n<0)bar.className="neg";const track=el("div");track.append(bar);row.append(el("span",k),track,el("span",+n.toFixed(4)));box.append(row)}return box}
+if(typeof v=="string")return el("pre",v);
+if(Array.isArray(v)&&v.every(x=>typeof x!="object"))return el("div",v.join(", "));
+const box=el("div");for(const [k,x] of Object.entries(v)){box.append(el("strong",Array.isArray(v)?"Row "+(+k+1):k),typeof x=="object"?show(x):el("div",x))}return box}
+async function poll(id){try{const j=await api("/api/jobs/"+id);if(id!==jobId)return;
+j.steps.slice($("steps").children.length).forEach((s,i)=>{const li=el("li");li.style.animationDelay=Math.min(i*.35,4)+"s";const more=el("details");more.open=/^(One-hot|Correlation|Features kept|Which features|Your equation|Test result|The tree|Margin and|The SVR)/.test(s.title);const sum=el("summary");sum.append(el("strong",s.title));more.append(sum,el("div",s.text));if(s.values!=null)more.append(show(s.values));li.append(more);$("steps").append(li)});
+if(j.status=="running")return setTimeout(()=>poll(id),700);$("msg").textContent=j.status=="done"?"Done.":j.error;$("run").disabled=false;$("pdf").hidden=j.status!="done"}catch(x){fail(x)}}
+function clearRun(){jobId=null;$("steps").textContent="";$("report").textContent="";$("msg").textContent="";$("pdf").hidden=true;$("run").disabled=false}
+$("setup").addEventListener("change",clearRun);
+$("pdf").onclick=()=>{document.querySelectorAll("#steps details").forEach(d=>d.open=true);window.print()};
+let jobId=null,history=[],busy=false;
+function bubble(text,cls){const d=el("div",text);if(cls)d.className=cls;$("chat").append(d);$("chat").scrollTop=1e9;return d}
+async function send(text){if(busy||!text.trim())return;busy=true;$("q").value="";bubble(text,"me");const wait=bubble("Thinking…");history.push({role:"user",content:text});
+try{const d=await api("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({history:history.slice(-9),csv:csvText||null,job_id:jobId})});wait.textContent=d.answer;history.push({role:"assistant",content:d.answer})}
+catch(x){wait.textContent=x.message;history.pop()}busy=false}
+$("q").onkeydown=e=>{if(e.key=="Enter")send(e.target.value)};
+["What does this data show?","Which column should I predict?","Explain my results","Is my model overfitting?"].forEach(t=>{const b=el("button",t);b.onclick=()=>send(t);$("chips").append(b)});
+bubble("Hi! Upload a CSV and ask me anything about it.");
+</script>

@@ -1,12 +1,19 @@
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
-from . import compare, pipeline, storage
+from . import compare, more, pipeline, storage
 from .algorithms import REGISTRY
 
 def run(req, log):
     algo = REGISTRY[req.algorithm]
-    df = storage.load(req.file_id)
+    df = storage.load(req.csv)
+    if getattr(algo, "unsupervised", False):
+        features = [c for c in req.features if c in df and c != req.target]
+        X = pipeline.encode(df, features, req.types, log)
+        X = X.fillna(X.mean()).fillna(0)
+        log("No target needed", f"This method ignores {req.target}. Features are scaled to the same spread first.")
+        algo.run(StandardScaler().fit_transform(X), list(X.columns), req.target, log)
+        return
     if req.target not in df: raise ValueError("Unknown target column.")
     df = df.dropna(subset=[req.target]).reset_index(drop=True)
     if len(df) < 10: raise ValueError("Need at least 10 rows with a target value.")
@@ -14,7 +21,7 @@ def run(req, log):
 
     y, n = df[req.target], df[req.target].nunique()
     numeric = pd.api.types.is_numeric_dtype(y)
-    task = "regression" if numeric and (n > 10 or "classification" not in algo.tasks) else "classification"
+    task = "regression" if numeric and "regression" in algo.tasks and (n > 10 or "classification" not in algo.tasks) else "classification"
     if task == "regression" and not numeric: raise ValueError("Regression needs a numeric target.")
     if task == "classification":
         if n < 2 or n > 20: raise ValueError("The target needs between 2 and 20 classes.")

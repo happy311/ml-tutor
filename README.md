@@ -21,6 +21,10 @@ On a host, add it as an environment variable. Never put it in the code. Set `TUT
 
 If `ANTHROPIC_API_KEY` is missing or the call fails, the tutor uses `OPENAI_API_KEY` instead (model: `OPENAI_MODEL`, default `gpt-6-luna`).
 
+## Sign in
+Choose Create account on the first visit. Accounts are kept in `users.db`. Sessions end when the server restarts.
+Serve it over HTTPS when deployed, and set the session cookie to secure. Many hosts erase local files on redeploy, which removes accounts.
+
 ## Deploy (Render, as one example)
 1. Push this folder to a GitHub repository.
 2. On render.com choose New, then Web Service, and connect the repository.
@@ -40,6 +44,6 @@ Any host that runs Docker also works:
 
 ## Before you scale or go public
 - Jobs run in threads and live in memory, so run **one** server process. For more, move jobs to Redis + RQ.
-- Uploads are saved to local disk and never deleted. Use object storage and add cleanup.
-- There is no login or rate limit. Add both before sharing widely, and don't upload private data.
+- Datasets are not saved by the app: the CSV stays in the browser and is sent with each request. Results of the last 20 runs stay in memory until restart.
+- There is no rate limit or password reset. Add them before sharing widely, and don't upload private data.
 - "ordered" sorts low, medium, high correctly; other values are ordered alphabetically.
