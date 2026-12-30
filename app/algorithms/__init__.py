@@ -24,7 +24,7 @@ class Regression(Algorithm):
     def build(self, task): return LinearRegression()
     def explain(self, m, names, task, log):
         coefs = {n: round(float(c), 4) for n, c in zip(names, m.coef_)}
-        log("Coefficients", "How much the prediction changes when a feature rises by 1, others fixed.", coefs)
+        log("Coefficients", "How much the prediction changes when a feature rises by 1, others fixed.", {"table": coefs})
         eq = f"y = {m.intercept_:.4f} " + " ".join(f"{'+' if c >= 0 else '-'} {abs(c):.4f}*{n}" for n, c in coefs.items())
         log("Your equation", eq)
 

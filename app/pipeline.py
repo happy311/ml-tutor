@@ -15,7 +15,7 @@ def guess_type(s: pd.Series) -> str:
     return "category" if n <= 20 else "ignore"
 
 def encode(df, features, types, log):
-    parts = []
+    parts, onehot = [], {}
     for col in features:
         s, kind = df[col], types[col]
         if kind == "number":
@@ -32,15 +32,19 @@ def encode(df, features, types, log):
         else:
             d = pd.get_dummies(s, prefix=col, drop_first=True, dtype=float)
             parts.append(d)
-            log(f"One-hot encoded {col}", "Why one-hot: these values have no order. Numbering them 0, 1, 2 would tell the model that one is bigger than another, so each gets a 0/1 column. The first is the baseline, because it is implied when the rest are 0.", {v: {c: int(c == f"{col}_{v}") for c in d.columns} for v in sorted(s.unique())[:5]})
+            onehot[col] = {"cols": [c[len(col) + 1:] for c in d.columns],
+                           "rows": [[v, *[int(f"{col}_{v}" == c) for c in d.columns]] for v in sorted(s.unique())]}
     if not parts: raise ValueError("Pick at least one input column.")
+    if onehot:
+        log("One-hot encoding", "These values have no order, so each value gets its own yes/no column. A filled square means 1. "
+            "A row with no filled square is the baseline value.", {"grids": onehot})
     return pd.concat(parts, axis=1)
 
 def select(X, y, threshold, task, log):
     """Uses training rows only, so the test score stays honest."""
     Y = y.to_frame() if task == "regression" else pd.get_dummies(y, dtype=float)
     score = pd.DataFrame({c: X.corrwith(Y[c]).abs() for c in Y}).max(axis=1).fillna(0)
-    log("Correlation with target", f"We keep features with |r| of at least {threshold}.", score.round(3).to_dict())
+    log("Correlation with target", f"We keep features with |r| of at least {threshold}.", {"bars": score.sort_values(ascending=False).round(3).to_dict(), "cut": threshold})
     kept = []
     corr = X.corr().abs()
     for c in score.sort_values(ascending=False).index:

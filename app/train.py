@@ -40,6 +40,11 @@ def run(req, log):
 
     model = algo.build(task).fit(Xtr, ytr)
     algo.explain(model, keep, task, log)
+    if req.algorithm == "regression":
+        effect = pd.Series(model.coef_ * Xtr.std().to_numpy(), index=keep)
+        effect = effect.reindex(effect.abs().sort_values(ascending=False).index)
+        log("Which features matter most", "Each coefficient times that feature's typical spread, so different units can be compared. "
+            "Longer bar means a bigger effect; red lowers the prediction.", {k: round(float(v), 2) for k, v in effect.items()})
     metric = "R²" if task == "regression" else "Accuracy"
     log("Test result", f"{metric} on unseen rows: {model.score(Xte, yte):.3f}")
     compare.LABS[req.algorithm](raw[0], ytr, raw[1], yte, keep, task, log)

@@ -42,6 +42,7 @@ header b{font:800 1.3rem 'Bricolage Grotesque',sans-serif}header span{padding:4p
 aside{position:sticky;top:20px}#chat{height:50vh;overflow:auto}#chat div{padding:8px 12px;border-radius:12px;background:#f5efe7;margin:8px 0;white-space:pre-wrap}#chat .me{background:#fdebd8;margin-left:30px}
 #chips button{background:#fff;color:#b25400;border:1px solid #eadfd2;margin:0 6px 6px 0;font-size:.85rem}#q{width:100%;box-sizing:border-box}
 @media(max-width:850px){.layout{grid-template-columns:1fr}aside{position:static}}
+summary{cursor:pointer}
 </style>
 <header><b>ML Tutor</b><span id="n1" class="on">1 Dataset &amp; target</span><span id="n2">2 Train &amp; compare</span><span id="n3">3 Results</span></header>
 <div class="layout"><main>
@@ -95,14 +96,21 @@ const add=n=>{(n.kids||[]).forEach((k,i)=>{pic.append(svg("line",{x1:X(n),y1:Y(n
 pic.append(svg("rect",{x:X(n)-60,y:Y(n),width:120,height:44,rx:8,fill:n.kids?"#e8730c":"#1f9d7a"}));
 [n.label.length>19?n.label.slice(0,18)+"…":n.label,n.rows+" rows"].forEach((t,i)=>{const e=svg("text",{x:X(n),y:Y(n)+18+i*17,fill:"#172033","font-size":12,"text-anchor":"middle"},t);e.append(svg("title",{},n.label));pic.append(e)})};add(root);
 const box=el("div");box.className="tbl";box.append(pic);return box}
-function show(v){if(v.tree)return treeGraph(v.tree);if(v.chart)return graph(v.chart);if(typeof v=="object"&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x=="number")){
+function grids(g){const box=el("div");box.style.cssText="display:flex;flex-wrap:wrap;gap:16px";
+for(const [name,d] of Object.entries(g)){const t=el("table"),head=el("tr");head.append(el("th",name),...d.cols.map(c=>el("th",c)));t.append(head);
+d.rows.forEach(([v,...bits])=>{const tr=el("tr");tr.append(el("td",v),...bits.map(b=>{const c=el("td",b?"■":"□");c.style.color="#e8730c";c.setAttribute("aria-label",b);return c}));t.append(tr)});box.append(t)}return box}
+function cutBars(v){const box=el("div"),max=Math.max(...Object.values(v.bars),v.cut)||1;
+for(const [k,n] of Object.entries(v.bars)){const row=el("div"),track=el("div"),bar=el("i");row.className="bar";bar.style.width=n/max*100+"%";if(n<v.cut)bar.style.background="#c9bfb3";track.append(bar);row.append(el("span",k),track,el("span",n));box.append(row)}
+box.append(el("small","Grey bars are below the threshold of "+v.cut+" and are dropped."));return box}
+function table(v){const t=el("table");for(const [k,n] of Object.entries(v)){const tr=el("tr");tr.append(el("td",k),el("td",n.toLocaleString()));t.append(tr)}return t}
+function show(v){if(v.grids)return grids(v.grids);if(v.bars)return cutBars(v);if(v.table)return table(v.table);if(v.tree)return treeGraph(v.tree);if(v.chart)return graph(v.chart);if(typeof v=="object"&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x=="number")){
 const box=el("div"),max=Math.max(...Object.values(v).map(Math.abs))||1;
 for(const [k,n] of Object.entries(v)){const row=el("div"),bar=el("i");row.className="bar";bar.style.width=Math.abs(n)/max*100+"%";if(n<0)bar.className="neg";const track=el("div");track.append(bar);row.append(el("span",k),track,el("span",+n.toFixed(4)));box.append(row)}return box}
 if(typeof v=="string")return el("pre",v);
 if(Array.isArray(v)&&v.every(x=>typeof x!="object"))return el("div",v.join(", "));
 const box=el("div");for(const [k,x] of Object.entries(v)){box.append(el("strong",Array.isArray(v)?"Row "+(+k+1):k),typeof x=="object"?show(x):el("div",x))}return box}
 async function poll(id){try{const j=await api("/api/jobs/"+id);
-j.steps.slice($("steps").children.length).forEach((s,i)=>{const li=el("li");li.style.animationDelay=Math.min(i*.35,4)+"s";li.append(el("strong",s.title),el("div",s.text));if(s.values!=null)li.append(show(s.values));$("steps").append(li)});
+j.steps.slice($("steps").children.length).forEach((s,i)=>{const li=el("li");li.style.animationDelay=Math.min(i*.35,4)+"s";const more=el("details");more.open=/^(One-hot|Correlation|Features kept|Which features|Your equation|Test result|The tree|Margin and|The SVR)/.test(s.title);const sum=el("summary");sum.append(el("strong",s.title));more.append(sum,el("div",s.text));if(s.values!=null)more.append(show(s.values));li.append(more);$("steps").append(li)});
 if(j.status=="running")return setTimeout(()=>poll(id),700);$("msg").textContent=j.status=="done"?"Done.":j.error;if(j.status=="done")stage(3);$("run").disabled=false}catch(x){fail(x)}}
 let jobId=null,history=[],busy=false;
 const stage=n=>[1,2,3].forEach(i=>$("n"+i).className=i==n?"on":"");
