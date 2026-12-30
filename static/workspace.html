@@ -48,8 +48,9 @@ figure{margin:12px 0;padding:12px;background:#fff;border:1px solid #eadfd2;borde
 figcaption{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;margin-bottom:6px}figcaption i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 #steps{border:0;padding:0}li:before{display:none}li{background:#fff;border:1px solid #eadfd2;border-radius:14px;padding:16px 20px;box-shadow:0 2px 10px #5b4a400d}
 .panel,aside{box-shadow:0 4px 18px #5b4a4012}
+header a{background:#fff;border:1px solid #eadfd2;border-radius:10px;padding:8px 16px;color:#2b2118;text-decoration:none}header a:hover,header a.active{background:#9B2F00;color:#fff}
 </style>
-<header><b>ML Tutor</b><a href="/">1. Learning paradigms</a><a href="/hub.html">2. Algorithms hub</a><a href="/workspace.html">3. CSV workspace</a><a href="/tasks.html">Tasks</a></header>
+<header><b>ML Tutor</b><a href="/">1. Learning paradigms</a><a href="/hub.html">2. Algorithms hub</a><a href="/workspace.html">3. CSV workspace</a><a href="/images.html">Images</a><a href="/rl.html">RL playground</a><a href="/tasks.html">Tasks</a></header><script>document.querySelectorAll("header a").forEach(a=>a.classList.toggle("active",a.pathname==location.pathname||(a.pathname=="/"&&location.pathname=="/index.html")))</script>
 <div class="layout"><main>
 <section class="panel"><h2>Choose a CSV and pick what to predict</h2><p>Pick an algorithm, then upload your data.</p>
 <div id="cards"></div><p><input type="file" id="file" accept=".csv"></p>
@@ -61,7 +62,7 @@ figcaption{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;margin-bottom:6
 <button id="run">Train model</button></div>
 <p id="msg" role="status"></p></section>
 <section class="panel" id="prev" hidden><h2>CSV preview</h2><div class="tbl"><table id="preview"></table></div></section>
-<h2 id="report"></h2><button id="pdf" hidden>Download summary (PDF)</button><ol id="steps"></ol></main>
+<h2 id="report"></h2><button id="pdf" hidden>Download summary (PDF)</button><ol id="steps"></ol><section class="panel2" id="predict"></section></main>
 <aside><h3>Ask your tutor</h3><p><small>Questions, column summaries and a few rows are sent to Anthropic or OpenAI.</small></p>
 <div id="chat" aria-live="polite"></div><div id="chips"></div>
 <input id="q" placeholder="Ask about your data, then press Enter" aria-label="Question"></aside></div>
@@ -116,7 +117,11 @@ function cutBars(v){const box=el("div"),max=Math.max(...Object.values(v.bars),v.
 for(const [k,n] of Object.entries(v.bars)){const row=el("div"),track=el("div"),bar=el("i");row.className="bar";bar.style.width=n/max*100+"%";if(n<v.cut)bar.style.background="#c9bfb3";track.append(bar);row.append(el("span",k),track,el("span",n));box.append(row)}
 box.append(el("small","Grey bars are below the threshold of "+v.cut+" and are dropped."));return box}
 function table(v){const t=el("table");for(const [k,n] of Object.entries(v)){const tr=el("tr");tr.append(el("td",k),el("td",n.toLocaleString()));t.append(tr)}return t}
-function show(v){if(v.grids)return grids(v.grids);if(v.bars)return cutBars(v);if(v.table)return table(v.table);if(v.tree)return treeGraph(v.tree);if(v.chart)return graph(v.chart);if(typeof v=="object"&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x=="number")){
+function gallery(list){const box=el("div");box.style.cssText="display:flex;flex-wrap:wrap;gap:12px";list.forEach(i=>{const f=el("div"),img=el("img");img.src=i.src;img.alt=i.label;img.style.cssText="width:120px;height:120px;object-fit:contain;display:block";f.append(img,el("small",i.label));box.append(f)});return box}
+async function predictForm(id){const r=await fetch("/api/model/"+id);if(!r.ok||id!==jobId)return;const {fields}=await r.json(),p=$("predict"),out=el("div"),go=el("button","Predict"),inputs={};p.textContent="";p.append(el("h2","Try a prediction"));
+for(const f of fields){const lab=el("label",f.name+" "),i=el(f.options?"select":"input");if(f.options)f.options.forEach(o=>i.append(new Option(o,o)));else{i.type="number";i.step="any";i.value=f.value}inputs[f.name]=i;lab.append(i);const row=el("p");row.append(lab);p.append(row)}
+go.onclick=async()=>{try{const d=await api("/api/predict/"+id,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({values:Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.value]))})});out.textContent="";out.append(el("h3","Prediction: "+d.prediction));if(d.chances)out.append(show(d.chances))}catch(x){out.textContent=x.message}};p.append(go,out)}
+function show(v){if(v.images)return gallery(v.images);if(v.grids)return grids(v.grids);if(v.bars)return cutBars(v);if(v.table)return table(v.table);if(v.tree)return treeGraph(v.tree);if(v.chart)return graph(v.chart);if(typeof v=="object"&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x=="number")){
 const box=el("div"),max=Math.max(...Object.values(v).map(Math.abs))||1;
 for(const [k,n] of Object.entries(v)){const row=el("div"),bar=el("i");row.className="bar";bar.style.width=Math.abs(n)/max*100+"%";if(n<0)bar.className="neg";const track=el("div");track.append(bar);row.append(el("span",k),track,el("span",+n.toFixed(4)));box.append(row)}return box}
 if(typeof v=="string")return el("pre",v);
@@ -124,8 +129,8 @@ if(Array.isArray(v)&&v.every(x=>typeof x!="object"))return el("div",v.join(", ")
 const box=el("div");for(const [k,x] of Object.entries(v)){box.append(el("strong",Array.isArray(v)?"Row "+(+k+1):k),typeof x=="object"?show(x):el("div",x))}return box}
 async function poll(id){try{const j=await api("/api/jobs/"+id);if(id!==jobId)return;
 addSteps(j.steps.slice($("steps").children.length));
-if(j.status=="running")return setTimeout(()=>poll(id),700);$("msg").textContent=j.status=="done"?"Done.":j.error;$("run").disabled=false;$("pdf").hidden=j.status!="done"}catch(x){fail(x)}}
-function clearRun(){jobId=null;$("steps").textContent="";$("report").textContent="";$("msg").textContent="";$("pdf").hidden=true;$("run").disabled=false}
+if(j.status=="running")return setTimeout(()=>poll(id),700);$("msg").textContent=j.status=="done"?"Done.":j.error;$("run").disabled=false;$("pdf").hidden=j.status!="done";if(j.status=="done")predictForm(id)}catch(x){fail(x)}}
+function clearRun(){jobId=null;$("predict").textContent="";$("steps").textContent="";$("report").textContent="";$("msg").textContent="";$("pdf").hidden=true;$("run").disabled=false}
 $("setup").addEventListener("change",clearRun);
 $("pdf").onclick=()=>{document.querySelectorAll("#steps details").forEach(d=>d.open=true);window.print()};
 let jobId=null,history=[],busy=false;

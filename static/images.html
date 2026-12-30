@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ML Tutor: images</title><link rel="stylesheet" href="/style.css">
+<style>.bars div{display:flex;gap:10px}img{width:110px;height:110px;object-fit:contain}figure{display:inline-block;margin:6px}@media print{header,form,#try{display:none}}</style>
+<header><b>ML Tutor</b><a href="/">1. Learning paradigms</a><a href="/hub.html">2. Algorithms hub</a><a href="/workspace.html">3. CSV workspace</a><a href="/images.html">Images</a><a href="/rl.html">RL playground</a><a href="/tasks.html">Tasks</a></header><script>document.querySelectorAll("header a").forEach(a=>a.classList.toggle("active",a.pathname==location.pathname||(a.pathname=="/"&&location.pathname=="/index.html")))</script>
+<main><h1>Image classification</h1><p>ZIP one folder per class, for example cats/ and dogs/, with at least 5 images in each (30 MB at most).</p>
+<form class="card" id="f"><input type="file" id="zip" accept=".zip" required><p>Make square by <select id="mode"><option value="pad">padding (keeps everything)</option><option value="crop">cropping (cuts the edges)</option></select></p><p>Model <select id="kind"><option value="cnn">CNN (PyTorch)</option><option value="classic">Classic models (faster)</option></select></p><button>Train</button></form>
+<p id="msg" role="status"></p><div id="steps"></div><section class="card" id="try" hidden><h2>Predict a new image</h2><p>Choose a picture the model has not seen.</p><input type="file" id="one" accept="image/*"><img id="pic" alt="chosen image" hidden><div id="out"></div></section></main>
+<script>
+let job;const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+async function api(u,o){const r=await fetch(u,o),d=await r.json();if(!r.ok)throw Error(typeof d.detail=="string"?d.detail:"Request failed");return d}
+function line(c){const NS="http://www.w3.org/2000/svg",root=document.createElementNS(NS,"svg"),pts=c.lines[0].pts,ys=pts.map(p=>p[1]),top=Math.max(...ys,1),n=pts.length;
+const add=(tag,at,t)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(t!=null)e.textContent=t;root.append(e)};root.setAttribute("viewBox","0 0 600 300");root.setAttribute("width","100%");
+const X=x=>60+(x-1)/(n-1||1)*520,Y=y=>250-y/top*230;add("path",{d:"M60 20V250H580",fill:"none",stroke:"#555"});
+for(let i=0;i<=4;i++){add("text",{x:52,y:Y(top*i/4)+4,"text-anchor":"end","font-size":12},(top*i/4).toFixed(2));add("text",{x:60+i*130,y:268,"text-anchor":"middle","font-size":12},Math.round(1+(n-1)*i/4))}
+add("polyline",{points:pts.map(p=>X(p[0])+","+Y(p[1])).join(" "),fill:"none",stroke:"#e8730c","stroke-width":3});
+add("text",{x:320,y:290,"text-anchor":"middle"},"X: "+c.x);add("text",{x:14,y:135,"text-anchor":"middle",transform:"rotate(-90 14 135)"},"Y: "+c.y);return root}
+function show(v){const box=el("div");if(v.chart){box.append(line(v.chart));return box}if(v.images){v.images.forEach(i=>{const g=el("figure"),m=el("img");m.src=i.src;m.alt=i.label;g.append(m,el("figcaption",i.label));box.append(g)})}
+else for(const [k,x] of Object.entries(v.table||v)){const row=el("div");row.append(el("strong",k+": "),typeof x=="number"&&!Number.isInteger(x)?x.toFixed(3):x);if(typeof x=="number"){const b=el("meter");b.max=x<=1&&!Number.isInteger(x)?1:Math.max(...Object.values(v));b.value=x;row.append(" ",b)}box.append(row)}return box}
+f.onsubmit=async e=>{e.preventDefault();const body=new FormData();body.append("file",zip.files[0]);body.append("mode",mode.value);body.append("kind",kind.value);steps.textContent="";document.getElementById("try").hidden=true;msg.textContent="Working…";
+try{job=(await api("/api/images",{method:"POST",body})).job_id;poll(job)}catch(x){msg.textContent=x.message}};
+async function poll(id){try{const j=await api("/api/jobs/"+id);if(id!==job)return;j.steps.slice(steps.children.length).forEach(s=>{const c=el("article");c.className="card";c.append(el("h3",s.title),el("p",s.text));if(s.values)c.append(show(s.values));steps.append(c)});
+if(j.status=="running")return setTimeout(()=>poll(id),1000);msg.textContent=j.status=="done"?"Done. This summary is also on the Tasks page.":j.error;document.getElementById("try").hidden=j.status!="done"}catch(x){msg.textContent=x.message}}
+one.onchange=async()=>{pic.src=URL.createObjectURL(one.files[0]);pic.hidden=false;out.textContent="Predicting…";const body=new FormData();body.append("file",one.files[0]);try{const d=await api("/api/predict_image/"+job,{method:"POST",body});out.textContent="";out.append(el("h3","Prediction: "+d.prediction),show(d.chances))}catch(x){out.textContent=x.message}};
+</script>

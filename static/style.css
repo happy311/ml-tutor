@@ -10,3 +10,6 @@ input{font:inherit;padding:10px;border:1px solid #E1BFB5;border-radius:8px;width
 header{background:#fff;position:sticky;top:0;z-index:2}header a{text-decoration:none;font-weight:500}
 main>h1{background:linear-gradient(90deg,#9B2F00,#e8730c);-webkit-background-clip:text;background-clip:text;color:transparent}
 .card{box-shadow:0 4px 16px #5b4a4012;border-top:4px solid #e8730c}.card:hover{box-shadow:0 12px 28px #5b4a4026}
+header a{background:#fff;border:1px solid #E1BFB5;border-radius:10px;padding:8px 16px;color:#1B1C1A;text-decoration:none}
+header a:hover,header a.active{background:#9B2F00;border-color:#9B2F00;color:#fff}
+.card a:not(.btn),main>a{display:inline-block;border:1px solid #9B2F00;border-radius:8px;padding:8px 14px;text-decoration:none}

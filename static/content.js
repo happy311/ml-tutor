@@ -32,7 +32,7 @@ const h=(t,a,...k)=>{const e=Object.assign(document.createElement(t),a);e.append
 const link=(href,text,cls="btn")=>h("a",{href,className:cls},text);
 const card=(tag,title,text,a)=>h("article",{className:"card"},h("span",{className:"tag"},tag),h("h3",{},title),h("p",{},text),a);
 const grid=items=>h("div",{className:"grid"},...items);
-const algoCards=t=>grid(Object.entries(A).filter(([,v])=>v[0]==t).map(([id,v])=>card(v[6]?"Run on your CSV":"Learn only",v[1],v[2],link("/algo.html?id="+id,"Open "+v[1],""))));
+const algoCards=t=>grid(Object.entries(A).filter(([,v])=>v[0]==t).map(([id,v])=>card(t=="reinforcement"&&id=="qlearning"?"Play it":v[6]?"Run on your CSV":"Learn only",v[1],v[2],link("/algo.html?id="+id,"Open "+v[1]))));
 function render(page){
  const q=new URLSearchParams(location.search),m=document.getElementById("main");
  document.getElementById("out").onclick=async()=>{await fetch("/api/logout",{method:"POST"});location="/login.html"};
@@ -44,7 +44,8 @@ function render(page){
   grid(["supervised","unsupervised","reinforcement"].map(t=>card("Learning type",TYPES[t][0],TYPES[t][1],link("/type.html?id="+t,"Apply "+TYPES[t][0].split(" ")[0])))),
   h("h2",{},"ML tasks and summaries"),grid(TASKS.map(([n,s])=>h("article",{className:"card"},h("h3",{},n),h("p",{},s)))));
  if(page=="hub")for(const [t,v] of Object.entries(TYPES))m.append(h("h2",{},v[0]),h("p",{},v[1]),algoCards(t),h("p",{},link("/type.html?id="+t,"Open the "+v[0].toLowerCase()+" page","")));
+ if(page=="type"&&q.get("id")=="reinforcement")m.append(h("p",{},link("/rl.html","Open the grid playground")));
  if(page=="type"){const t=TYPES[q.get("id")]?q.get("id"):"supervised";m.append(link("/hub.html","← Algorithms hub",""),h("h1",{},TYPES[t][0]),h("p",{},TYPES[t][1]),algoCards(t))}
  if(page=="algo"){const id=A[q.get("id")]?q.get("id"):"regression",[t,name,what,how,when,watch,run]=A[id];
   m.append(link("/type.html?id="+t,"← "+TYPES[t][0],""),h("h1",{},name),h("p",{},what),grid([["How it works",how],["Use it when",when],["Watch out for",watch]].map(([a,b])=>h("article",{className:"card"},h("h3",{},a),h("p",{},b)))),
-  h("p",{},run?link("/workspace.html?algo="+id,"Apply to my CSV"):"This one is explained here but cannot be run in the workspace yet."))}}
+  h("p",{},id=="qlearning"?link("/rl.html","Open the grid playground"):run?link("/workspace.html?algo="+id,"Apply to my CSV"):"This one is explained here but cannot be run in the workspace yet."))}}

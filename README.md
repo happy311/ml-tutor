@@ -28,6 +28,13 @@ Serve it over HTTPS when deployed, and set the session cookie to secure. Many ho
 ## Tasks
 Each finished run is saved per account in `users.db` (results, graphs and a few sample values, not the whole dataset). Delete a task from the Tasks page. PDF uses the browser print window.
 
+## Image CNN
+The CNN needs PyTorch, installed by requirements.txt. On Linux without a GPU, install the much smaller CPU build first:
+
+    pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+Training runs on the CPU and can take several minutes for many images. The host needs enough memory and disk for PyTorch.
+
 ## Deploy (Render, as one example)
 1. Push this folder to a GitHub repository.
 2. On render.com choose New, then Web Service, and connect the repository.

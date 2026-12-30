@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ML Tutor: RL playground</title><link rel="stylesheet" href="/style.css">
+<style>#grid{display:grid;gap:4px;max-width:520px;margin:14px 0}#grid button{aspect-ratio:1;padding:0;background:#fff;color:#1B1C1A;border:1px solid #E1BFB5;font-size:1.4rem}#grid button.wall{background:#4a3f39}#grid button.path{background:#fde3c4}#grid button.agent{outline:4px solid #e8730c}label{margin-right:14px}label input{width:80px}#tools button{background:#fff;color:#9B2F00;border:1px solid #9B2F00;margin:0 6px 6px 0}#tools button.on{background:#9B2F00;color:#fff}</style>
+<header><b>ML Tutor</b><a href="/">1. Learning paradigms</a><a href="/hub.html">2. Algorithms hub</a><a href="/workspace.html">3. CSV workspace</a><a href="/images.html">Images</a><a href="/rl.html">RL playground</a><a href="/tasks.html">Tasks</a></header><script>document.querySelectorAll("header a").forEach(a=>a.classList.toggle("active",a.pathname==location.pathname||(a.pathname=="/"&&location.pathname=="/index.html")))</script>
+<main><h1>Reinforcement learning playground</h1><p>Build a world, then watch an agent learn by trial and error.</p>
+<div class="card"><label>Game <select id="mode"><option value="taxi">Car: pick up and drop</option><option value="cookie">Collect cookies (up to 6)</option></select></label>
+<label>Rows <input id="rows" type="number" min="3" max="10" value="5"></label><label>Columns <input id="cols" type="number" min="3" max="10" value="5"></label>
+<label>Method <select id="algo"><option value="q">Q-learning</option><option value="sarsa">SARSA</option></select></label>
+<label>Episodes <input id="eps" type="number" min="100" max="20000" value="3000"></label>
+<p>Pick a tool, then click cells:</p><div id="tools"></div><div id="grid"></div><button id="go">Train and show path</button><p id="msg" role="status"></p></div>
+<div id="out"></div></main>
+<script src="/rl.js"></script><script>
+const $=id=>document.getElementById(id);let w,tool="wall",timer,path=[],result;
+const icon=()=>w.mode=="taxi"?"🚕":"🙂";
+function reset(){clearInterval(timer);const n=id=>Math.min(10,Math.max(3,+$(id).value||5));const rows=n("rows"),cols=n("cols"),last=rows*cols-1;
+ w={mode:$("mode").value,rows,cols,blocked:[],start:0,pick:cols-1,drop:last,cookies:[cols-1,last]};path=[];result=null;$("out").textContent="";$("msg").textContent="";tool="wall";tools();draw()}
+function tools(){$("tools").textContent="";const list=[["wall","Block / unblock"],["start","Start"],...(w.mode=="taxi"?[["pick","Pick-up 🧍"],["drop","Drop 🏁"]]:[["cookie","Add / remove 🍪"]])];
+ list.forEach(([id,name])=>{const b=document.createElement("button");b.textContent=name;b.className=id==tool?"on":"";b.onclick=()=>{tool=id;tools()};$("tools").append(b)})}
+function click(i){clearInterval(timer);const taken=[w.start,...(w.mode=="taxi"?[w.pick,w.drop]:w.cookies)];
+ const toggle=(a)=>a.includes(i)?a.splice(a.indexOf(i),1):a.push(i);
+ if(tool=="wall"){if(!taken.includes(i))toggle(w.blocked)}else if(!w.blocked.includes(i)){if(tool=="cookie"){if(i!=w.start&&(w.cookies.includes(i)||w.cookies.length<6))toggle(w.cookies)}else if(!taken.includes(i))w[tool]=i}
+ path=[];$("out").textContent="";draw()}
+function draw(at){const g=$("grid");g.textContent="";g.style.gridTemplateColumns=`repeat(${w.cols},1fr)`;
+ for(let i=0;i<w.rows*w.cols;i++){const b=document.createElement("button"),step=at==null?null:path[at];let t="";
+  if(w.mode=="taxi"){if(i==w.drop)t="🏁";if(i==w.pick&&!(step&&step.mask))t="🧍"}else{const k=w.cookies.indexOf(i);if(k>=0&&!(step&&step.mask&1<<k))t="🍪"}
+  const here=step?step.pos:w.start;if(i==here){t=icon();b.classList.add("agent")}
+  if(w.blocked.includes(i))b.classList.add("wall");else if(step&&path.slice(0,at+1).some(p=>p.pos==i))b.classList.add("path");
+  b.textContent=t;b.setAttribute("aria-label","row "+(Math.floor(i/w.cols)+1)+" column "+(i%w.cols+1)+" "+(w.blocked.includes(i)?"blocked":t));b.onclick=()=>click(i);g.append(b)}}
+function chart(values){const size=Math.max(1,Math.floor(values.length/100)),avg=[];for(let i=0;i<values.length;i+=size){const s=values.slice(i,i+size);avg.push(s.reduce((a,b)=>a+b)/s.length)}
+ const lo=Math.min(...avg),hi=Math.max(...avg),X=i=>70+i/(avg.length-1||1)*500,Y=v=>230-(v-lo)/(hi-lo||1)*200;
+ return `<svg viewBox="0 0 600 290" width="100%" font-size="12"><path d="M70 20V230H580" fill="none" stroke="#555"/><text x="62" y="34" text-anchor="end">${hi.toFixed(0)}</text><text x="62" y="230" text-anchor="end">${lo.toFixed(0)}</text><text x="70" y="248">1</text><text x="570" y="248" text-anchor="end">${values.length}</text><text x="320" y="275" text-anchor="middle">X: episode</text><text x="18" y="125" text-anchor="middle" transform="rotate(-90 18 125)">Y: average reward</text><polyline fill="none" stroke="#e8730c" stroke-width="3" points="${avg.map((v,i)=>X(i)+","+Y(v)).join(" ")}"/></svg>`}
+function policy(){const cells=w.rows*w.cols;let html="";for(let mask=0;mask<2;mask++){const m=mask?(w.mode=="taxi"?1:0):0;if(mask&&w.mode!="taxi")break;
+  html+=`<h3>${w.mode=="taxi"?(mask?"Best move with the passenger on board":"Best move before pick-up"):"Best move before any cookie is collected"}</h3><div style="display:grid;grid-template-columns:repeat(${w.cols},36px);gap:2px;text-align:center">`;
+  for(let i=0;i<cells;i++){const q=result.Q[i+cells*m];html+=`<span style="background:#fdf3e8">${w.blocked.includes(i)?"■":q.every(v=>v==0)?"·":MOVES[q.indexOf(Math.max(...q))][2]}</span>`}html+="</div>"}return html}
+$("go").onclick=()=>{clearInterval(timer);if(w.mode=="cookie"&&!w.cookies.length)return $("msg").textContent="Add at least one cookie.";
+ if(!reachable(w))return $("msg").textContent="Something is walled off. Remove a block.";$("msg").textContent="Learning…";
+ setTimeout(()=>{const episodes=Math.min(20000,Math.max(100,+$("eps").value||3000));result=learn(w,{algo:$("algo").value,episodes});path=result.path;
+  $("msg").textContent=result.done?`Solved in ${path.length-1} moves.`:"Not solved yet. Try more episodes.";
+  const rule=$("algo").value=="q"?"Q-learning: Q(s,a) += α [r + γ · max Q(s′,·) − Q(s,a)]. It learns from the best next move.":"SARSA: Q(s,a) += α [r + γ · Q(s′,a′) − Q(s,a)]. It learns from the move it actually takes next.";
+  $("out").innerHTML=`<div class="card"><h2>How it learned</h2><p>${rule}</p><p>Rewards: each move −1, hitting a wall −3, collecting +10, finishing +30. α = 0.2, γ = 0.95. It explores a lot at first, then less.</p>${chart(result.rewards)}${policy()}</div>`;
+  let at=0;timer=setInterval(()=>{draw(at);if(++at>=path.length)clearInterval(timer)},350)},30)};
+["mode","rows","cols"].forEach(id=>$(id).onchange=reset);reset();
+</script>

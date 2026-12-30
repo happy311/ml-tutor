@@ -1,3 +1,3 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ML Tutor</title><link rel="stylesheet" href="/style.css">
-<header><b>ML Tutor</b><a href="/">1. Learning paradigms</a><a href="/hub.html">2. Algorithms hub</a><a href="/workspace.html">3. CSV workspace</a><a href="/tasks.html">Tasks</a><button id="out">Sign out</button></header>
+<header><b>ML Tutor</b><a href="/">1. Learning paradigms</a><a href="/hub.html">2. Algorithms hub</a><a href="/workspace.html">3. CSV workspace</a><a href="/images.html">Images</a><a href="/rl.html">RL playground</a><a href="/tasks.html">Tasks</a><button id="out">Sign out</button></header><script>document.querySelectorAll("header a").forEach(a=>a.classList.toggle("active",a.pathname==location.pathname||(a.pathname=="/"&&location.pathname=="/index.html")))</script>
 <main id="main"></main><script src="/content.js"></script><script>render("home")</script>

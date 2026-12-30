@@ -1,10 +1,10 @@
 import io, json
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Request as Http, Response, UploadFile
+from fastapi import FastAPI, HTTPException, Request as Http, Response, UploadFile, Form
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from . import agent, auth, jobs, pipeline, storage, train
+from . import agent, auth, images, jobs, pipeline, storage, train
 from .algorithms import REGISTRY
 from . import more  # registers the extra cards
 
@@ -91,10 +91,52 @@ def start(req: Request, http: Http):
         def record(title, text, values=None):
             steps.append({"title": title, "text": text, "values": values})
             log(title, text, values)
-        train.run(req, record)
+        model = train.run(req, record)
         auth.query("insert into tasks(email,title,steps) values(?,?,?)",
                    (email, f"{REGISTRY[req.algorithm].name}: {req.target}", json.dumps(steps, default=str)))
+        return model
     return {"job_id": jobs.submit(run)}
+
+@app.post("/api/images")
+def train_images(http: Http, file: UploadFile, mode: str = Form("pad"), kind: str = Form("cnn")):
+    data = file.file.read(30 * 1024 * 1024 + 1)
+    if len(data) > 30 * 1024 * 1024: raise HTTPException(413, "ZIP is larger than 30 MB.")
+    email = owner(http)
+    def run(log):
+        steps = []
+        def record(title, text, values=None):
+            steps.append({"title": title, "text": text, "values": values})
+            log(title, text, values)
+        model = images.train(data, mode, record, kind)
+        auth.query("insert into tasks(email,title,steps) values(?,?,?)", (email, "Image classification", json.dumps(steps)))
+        return model
+    return {"job_id": jobs.submit(run)}
+
+def saved_model(job_id):
+    if job_id not in jobs.models: raise HTTPException(404, "Model not available. Train again.")
+    return jobs.models[job_id]
+
+class Values(BaseModel):
+    values: dict[str, str]
+
+@app.get("/api/model/{job_id}")
+def fields(job_id: str):
+    return {"fields": saved_model(job_id)["fields"]}
+
+@app.post("/api/predict/{job_id}")
+def predict_row(job_id: str, body: Values):
+    try:
+        return saved_model(job_id)["run"](body.values)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+@app.post("/api/predict_image/{job_id}")
+def predict_one(job_id: str, file: UploadFile):
+    run = saved_model(job_id)["run"]
+    try:
+        return run(file.file.read(10 * 1024 * 1024))
+    except Exception:
+        raise HTTPException(400, "Could not read that image.")
 
 def owner(http):
     return auth.sessions[http.cookies["session"]]
