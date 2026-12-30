@@ -12,6 +12,15 @@ Needs Python 3.10 or newer.
 
 Open http://localhost:8000
 
+## Turn on the tutor chat
+Get an API key from the Claude Console, then set it before starting the server (API use is billed):
+
+    export ANTHROPIC_API_KEY=your-key        # Windows Command Prompt: set ANTHROPIC_API_KEY=your-key
+
+On a host, add it as an environment variable. Never put it in the code. Set `TUTOR_MODEL` to change the model.
+
+If `ANTHROPIC_API_KEY` is missing or the call fails, the tutor uses `OPENAI_API_KEY` instead (model: `OPENAI_MODEL`, default `gpt-6-luna`).
+
 ## Deploy (Render, as one example)
 1. Push this folder to a GitHub repository.
 2. On render.com choose New, then Web Service, and connect the repository.

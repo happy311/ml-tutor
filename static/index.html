@@ -1,29 +1,29 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ML Tutor</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Atkinson+Hyperlegible&display=swap" rel="stylesheet">
 <style>
-body{font:17px/1.55 'Atkinson Hyperlegible',system-ui,sans-serif;max-width:820px;margin:auto;padding:24px;background:#0f2a33 linear-gradient(#ffffff0a 1px,transparent 1px) 0 0/100% 28px;color:#eef6f4}
+body{font:17px/1.55 'Atkinson Hyperlegible',system-ui,sans-serif;margin:0;padding:0;background:#faf7f2;color:#2b2118}
 h1{font:800 clamp(2.6rem,9vw,4.8rem)/1 'Bricolage Grotesque',sans-serif;margin:8px 0}
 #hero{width:100%;height:150px}
-#hero circle{fill:#7fe0c3;animation:pop .5s backwards}
-#hero path{stroke:#ffc857;stroke-width:4;fill:none;stroke-dasharray:800;animation:draw 2s .9s backwards}
+#hero circle{fill:#1f9d7a;animation:pop .5s backwards}
+#hero path{stroke:#e8730c;stroke-width:4;fill:none;stroke-dasharray:800;animation:draw 2s .9s backwards}
 #cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 button,select,input{font:inherit;padding:8px;border-radius:8px}
-button{cursor:pointer;background:#ffc857;color:#172033;border:0;transition:transform .2s,box-shadow .2s}
+button{cursor:pointer;background:#e8730c;color:#172033;border:0;transition:transform .2s,box-shadow .2s}
 button:hover{transform:translateY(-4px);box-shadow:0 10px 20px #0006}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7fe0c3}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1f9d7a}
 button:disabled{opacity:.6;animation:pulse 1s infinite alternate}
-.card{text-align:left;padding:18px;background:#17414d;color:#eef6f4;border:2px solid #2e6875}
+.card{text-align:left;padding:18px;background:#fff;color:#2b2118;border:2px solid #eadfd2}
 .card strong{display:block;font:800 1.2rem 'Bricolage Grotesque',sans-serif}
-.card.on{background:#ffc857;color:#172033;border-color:#ffc857}
-#file{width:100%;box-sizing:border-box;padding:28px;border:2px dashed #7fe0c3}
+.card.on{background:#e8730c;color:#172033;border-color:#e8730c}
+#file{width:100%;box-sizing:border-box;padding:28px;border:2px dashed #1f9d7a}
 #setup:not([hidden]){animation:rise .5s}
-.tbl{overflow-x:auto}td{padding:6px 10px;border-bottom:1px solid #2e6875}
-#steps{list-style:none;padding:0 0 0 22px;border-left:3px solid #2e6875}
+.tbl{overflow-x:auto}td{padding:6px 10px;border-bottom:1px solid #eadfd2}
+#steps{list-style:none;padding:0 0 0 22px;border-left:3px solid #eadfd2}
 li{position:relative;margin-bottom:22px;animation:rise .5s backwards}
-li:before{content:"";position:absolute;left:-31px;top:6px;width:15px;height:15px;border-radius:50%;background:#7fe0c3;animation:pop .5s backwards;animation-delay:inherit}
-pre{background:#08191f;padding:12px;border-radius:8px;overflow:auto}
+li:before{content:"";position:absolute;left:-31px;top:6px;width:15px;height:15px;border-radius:50%;background:#1f9d7a;animation:pop .5s backwards;animation-delay:inherit}
+pre{background:#fdf3e8;padding:12px;border-radius:8px;overflow:auto}
 .bar{display:grid;grid-template-columns:minmax(80px,1fr) 2fr auto;gap:10px;align-items:center}
-.bar i{height:12px;background:#ffc857;border-radius:6px;transform-origin:left;animation:grow .8s backwards;animation-delay:inherit}
+.bar i{height:12px;background:#e8730c;border-radius:6px;transform-origin:left;animation:grow .8s backwards;animation-delay:inherit}
 .bar i.neg{background:#ff8a80}
 .line{stroke-dasharray:1;animation:draw1 1.2s backwards}
 @keyframes draw1{from{stroke-dashoffset:1}}
@@ -33,19 +33,32 @@ pre{background:#08191f;padding:12px;border-radius:8px;overflow:auto}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes pulse{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
+header{display:flex;gap:20px;align-items:center;flex-wrap:wrap;padding:12px 24px;background:#fff;border-bottom:1px solid #eadfd2}
+header b{font:800 1.3rem 'Bricolage Grotesque',sans-serif}header span{padding:4px 12px;border-radius:20px;color:#8a7a68}header span.on{background:#fdebd8;color:#b25400}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:20px;align-items:start}
+.panel,aside{background:#fff;border:1px solid #eadfd2;border-radius:14px;padding:20px;margin-bottom:20px}
+.card,.card strong{color:#2b2118}.card.on,.card.on strong{color:#fff}button{color:#fff}
+#preview th,#preview td{padding:6px 12px;border-bottom:1px solid #eadfd2;text-align:left;white-space:nowrap}#preview .hit{background:#fdebd8;color:#b25400}
+aside{position:sticky;top:20px}#chat{height:50vh;overflow:auto}#chat div{padding:8px 12px;border-radius:12px;background:#f5efe7;margin:8px 0;white-space:pre-wrap}#chat .me{background:#fdebd8;margin-left:30px}
+#chips button{background:#fff;color:#b25400;border:1px solid #eadfd2;margin:0 6px 6px 0;font-size:.85rem}#q{width:100%;box-sizing:border-box}
+@media(max-width:850px){.layout{grid-template-columns:1fr}aside{position:static}}
 </style>
-<svg id="hero" viewBox="0 0 610 150" aria-hidden="true"><circle cx="20" cy="128" r="6" style="animation-delay:0.00s;transform-origin:20px 128px"/><circle cx="75" cy="118" r="6" style="animation-delay:0.08s;transform-origin:75px 118px"/><circle cx="130" cy="122" r="6" style="animation-delay:0.16s;transform-origin:130px 122px"/><circle cx="190" cy="96" r="6" style="animation-delay:0.24s;transform-origin:190px 96px"/><circle cx="250" cy="100" r="6" style="animation-delay:0.32s;transform-origin:250px 100px"/><circle cx="310" cy="80" r="6" style="animation-delay:0.40s;transform-origin:310px 80px"/><circle cx="370" cy="84" r="6" style="animation-delay:0.48s;transform-origin:370px 84px"/><circle cx="430" cy="58" r="6" style="animation-delay:0.56s;transform-origin:430px 58px"/><circle cx="490" cy="62" r="6" style="animation-delay:0.64s;transform-origin:490px 62px"/><circle cx="550" cy="36" r="6" style="animation-delay:0.72s;transform-origin:550px 36px"/><circle cx="590" cy="30" r="6" style="animation-delay:0.80s;transform-origin:590px 30px"/><path d="M10 135 L600 28"/></svg>
-<h1>ML Tutor</h1><p>Pick an algorithm, upload a CSV, and watch each step.</p>
-<div id="cards"></div>
-<p><input type="file" id="file" accept=".csv"></p>
+<header><b>ML Tutor</b><span id="n1" class="on">1 Dataset &amp; target</span><span id="n2">2 Train &amp; compare</span><span id="n3">3 Results</span></header>
+<div class="layout"><main>
+<section class="panel"><h2>Choose a CSV and pick what to predict</h2><p>Pick an algorithm, then upload your data.</p>
+<div id="cards"></div><p><input type="file" id="file" accept=".csv"></p>
 <div id="setup" hidden>
 <p>Predict <select id="target"></select></p>
 <p>Check the input columns and fix any wrong type.</p>
 <div class="tbl"><table id="cols"></table></div>
 <p>Correlation threshold <input type="range" id="th" min="0" max="0.8" step="0.05" value="0.1"> <output id="thv">0.1</output></p>
-<button id="run">Run</button>
-</div>
-<p id="msg" role="status"></p><ol id="steps"></ol>
+<button id="run">Train model</button></div>
+<p id="msg" role="status"></p></section>
+<section class="panel" id="prev" hidden><h2>CSV preview</h2><div class="tbl"><table id="preview"></table></div></section>
+<ol id="steps"></ol></main>
+<aside><h3>Ask your tutor</h3><p><small>Questions, column summaries and a few rows are sent to Anthropic or OpenAI.</small></p>
+<div id="chat" aria-live="polite"></div><div id="chips"></div>
+<input id="q" placeholder="Ask about your data, then press Enter" aria-label="Question"></aside></div>
 <script>
 const $=id=>document.getElementById(id);let algo="regression",fileId,columns=[];
 const el=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;return e};
@@ -59,11 +72,12 @@ try{const d=await api("/api/upload",{method:"POST",body});fileId=d.file_id;$("co
 columns=d.columns.map(c=>{$("target").append(new Option(c.name,c.name));const box=el("input");box.type="checkbox";box.checked=c.type!="ignore";
 const sel=el("select");["number","category","ordered","ignore"].forEach(t=>sel.append(new Option(t,t)));sel.value=c.type;
 const tr=el("tr");[box,c.name,sel,c.sample].forEach(x=>{const td=el("td");td.append(x);tr.append(td)});$("cols").append(tr);return{name:c.name,box,sel}});
-$("target").selectedIndex=columns.length-1;$("setup").hidden=false;$("msg").textContent=d.rows+" rows loaded."}catch(x){fail(x)}};
+$("target").selectedIndex=columns.length-1;
+const paint=()=>{const t=$("preview"),hit=$("target").selectedIndex;t.textContent="";[columns.map(c=>c.name),...d.preview].forEach((r,n)=>{const tr=el("tr");r.forEach((v,i)=>{const c=el(n?"td":"th",v);if(i==hit)c.className="hit";tr.append(c)});t.append(tr)})};$("target").onchange=paint;paint();$("prev").hidden=false;jobId=null;stage(1);$("setup").hidden=false;$("msg").textContent=d.rows+" rows loaded."}catch(x){fail(x)}};
 $("run").onclick=async()=>{const target=$("target").value;$("run").disabled=true;$("steps").textContent="";$("msg").textContent="Working…";
-try{const {job_id}=await api("/api/train",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,algorithm:algo,target,threshold:+$("th").value,
-features:columns.filter(c=>c.box.checked&&c.sel.value!="ignore"&&c.name!=target).map(c=>c.name),types:Object.fromEntries(columns.map(c=>[c.name,c.sel.value]))})});poll(job_id)}catch(x){fail(x)}};
-const COL=["#ffc857","#7fe0c3","#ff8a80","#a9b8ff","#e6a8ff"];
+try{stage(2);const {job_id}=await api("/api/train",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file_id:fileId,algorithm:algo,target,threshold:+$("th").value,
+features:columns.filter(c=>c.box.checked&&c.sel.value!="ignore"&&c.name!=target).map(c=>c.name),types:Object.fromEntries(columns.map(c=>[c.name,c.sel.value]))})});jobId=job_id;poll(job_id)}catch(x){fail(x)}};
+const COL=["#e8730c","#1f9d7a","#ff8a80","#a9b8ff","#e6a8ff"];
 function svg(tag,at,text){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in at)e.setAttribute(k,at[k]);if(text!=null)e.textContent=text;return e}
 function graph(c){const all=[...c.region,...c.lines.flatMap(s=>s.pts),...c.dots.flatMap(s=>s.pts)];
 const range=i=>{const v=all.map(p=>p[i]),a=Math.min(...v),b=Math.max(...v);return[a,b-a||1]},[x0,dx]=range(0),[y0,dy]=range(1);
@@ -71,14 +85,14 @@ const X=x=>50+(x-x0)/dx*520,Y=y=>260-(y-y0)/dy*240,root=svg("svg",{viewBox:"0 0 
 c.region.forEach(([x,y,k])=>root.append(svg("rect",{x:X(x)-9,y:Y(y)-4.2,width:18,height:8.4,fill:COL[k%5],opacity:.22})));
 c.dots.forEach((s,i)=>s.pts.forEach(p=>root.append(svg("circle",{cx:X(p[0]),cy:Y(p[1]),r:4,fill:COL[(c.region.length?i:i+1)%5]}))));
 c.lines.forEach((s,i)=>root.append(svg("polyline",{points:s.pts.map(p=>X(p[0])+","+Y(p[1])).join(" "),fill:"none",stroke:COL[i%5],"stroke-width":3,pathLength:1,class:"line"})));
-const label=(x,y,t,a="start")=>root.append(svg("text",{x,y,fill:"#eef6f4","font-size":12,"text-anchor":a},t));
+const label=(x,y,t,a="start")=>root.append(svg("text",{x,y,fill:"#2b2118","font-size":12,"text-anchor":a},t));
 label(50,278,+x0.toFixed(2));label(570,278,+(x0+dx).toFixed(2),"end");label(310,295,c.x,"middle");label(45,260,+y0.toFixed(2),"end");label(45,24,+(y0+dy).toFixed(2),"end");label(50,12,c.y);
 const box=el("div"),key=el("div");[...c.lines.map((s,i)=>[s.name,i]),...c.dots.map((s,i)=>[s.name,c.region.length?i:i+1])].forEach(([n,i])=>{const t=el("span","● "+n+"  ");t.style.color=COL[i%5];key.append(t)});box.append(root,key);return box}
 function treeGraph(root){let leaf=0,deep=0;const place=(n,d)=>{deep=Math.max(deep,d);n.d=d;if(n.kids){n.kids.forEach(k=>place(k,d+1));n.x=(n.kids[0].x+n.kids[1].x)/2}else n.x=leaf++};place(root,0);
 const W=Math.max(leaf*130,300),H=deep*90+60,pic=svg("svg",{viewBox:"0 0 "+W+" "+H,width:W,height:H,role:"img","aria-label":"decision tree"});
 const X=n=>n.x*130+(W-leaf*130)/2+65,Y=n=>n.d*90+8;
-const add=n=>{(n.kids||[]).forEach((k,i)=>{pic.append(svg("line",{x1:X(n),y1:Y(n)+44,x2:X(k),y2:Y(k),stroke:"#7fe0c3","stroke-width":2}));pic.append(svg("text",{x:(X(n)+X(k))/2,y:(Y(n)+44+Y(k))/2,fill:"#eef6f4","font-size":11,"text-anchor":"middle"},i?"no":"yes"));add(k)});
-pic.append(svg("rect",{x:X(n)-60,y:Y(n),width:120,height:44,rx:8,fill:n.kids?"#ffc857":"#7fe0c3"}));
+const add=n=>{(n.kids||[]).forEach((k,i)=>{pic.append(svg("line",{x1:X(n),y1:Y(n)+44,x2:X(k),y2:Y(k),stroke:"#1f9d7a","stroke-width":2}));pic.append(svg("text",{x:(X(n)+X(k))/2,y:(Y(n)+44+Y(k))/2,fill:"#2b2118","font-size":11,"text-anchor":"middle"},i?"no":"yes"));add(k)});
+pic.append(svg("rect",{x:X(n)-60,y:Y(n),width:120,height:44,rx:8,fill:n.kids?"#e8730c":"#1f9d7a"}));
 [n.label.length>19?n.label.slice(0,18)+"…":n.label,n.rows+" rows"].forEach((t,i)=>{const e=svg("text",{x:X(n),y:Y(n)+18+i*17,fill:"#172033","font-size":12,"text-anchor":"middle"},t);e.append(svg("title",{},n.label));pic.append(e)})};add(root);
 const box=el("div");box.className="tbl";box.append(pic);return box}
 function show(v){if(v.tree)return treeGraph(v.tree);if(v.chart)return graph(v.chart);if(typeof v=="object"&&!Array.isArray(v)&&Object.values(v).every(x=>typeof x=="number")){
@@ -89,5 +103,14 @@ if(Array.isArray(v)&&v.every(x=>typeof x!="object"))return el("div",v.join(", ")
 const box=el("div");for(const [k,x] of Object.entries(v)){box.append(el("strong",Array.isArray(v)?"Row "+(+k+1):k),typeof x=="object"?show(x):el("div",x))}return box}
 async function poll(id){try{const j=await api("/api/jobs/"+id);
 j.steps.slice($("steps").children.length).forEach((s,i)=>{const li=el("li");li.style.animationDelay=Math.min(i*.35,4)+"s";li.append(el("strong",s.title),el("div",s.text));if(s.values!=null)li.append(show(s.values));$("steps").append(li)});
-if(j.status=="running")return setTimeout(()=>poll(id),700);$("msg").textContent=j.status=="done"?"Done.":j.error;$("run").disabled=false}catch(x){fail(x)}}
+if(j.status=="running")return setTimeout(()=>poll(id),700);$("msg").textContent=j.status=="done"?"Done.":j.error;if(j.status=="done")stage(3);$("run").disabled=false}catch(x){fail(x)}}
+let jobId=null,history=[],busy=false;
+const stage=n=>[1,2,3].forEach(i=>$("n"+i).className=i==n?"on":"");
+function bubble(text,cls){const d=el("div",text);if(cls)d.className=cls;$("chat").append(d);$("chat").scrollTop=1e9;return d}
+async function send(text){if(busy||!text.trim())return;busy=true;$("q").value="";bubble(text,"me");const wait=bubble("Thinking…");history.push({role:"user",content:text});
+try{const d=await api("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({history:history.slice(-9),file_id:fileId||null,job_id:jobId})});wait.textContent=d.answer;history.push({role:"assistant",content:d.answer})}
+catch(x){wait.textContent=x.message;history.pop()}busy=false}
+$("q").onkeydown=e=>{if(e.key=="Enter")send(e.target.value)};
+["What does this data show?","Which column should I predict?","Explain my results","Is my model overfitting?"].forEach(t=>{const b=el("button",t);b.onclick=()=>send(t);$("chips").append(b)});
+bubble("Hi! Upload a CSV and ask me anything about it.");
 </script>

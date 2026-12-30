@@ -3,7 +3,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from . import jobs, pipeline, storage, train
+from . import agent, jobs, pipeline, storage, train
 from .algorithms import REGISTRY
 
 app = FastAPI()
@@ -17,6 +17,16 @@ class Request(BaseModel):
     types: dict[str, str]
     threshold: float = 0.1
 
+class Question(BaseModel):
+    history: list[dict[str, str]]
+    file_id: str | None = None
+    job_id: str | None = None
+
+@app.post("/api/ask")
+def ask(q: Question):
+    if not q.history or q.history[0].get("role") != "user": raise HTTPException(400, "Ask a question first.")
+    return {"answer": agent.ask(q.history, q.file_id, q.job_id)}
+
 @app.get("/api/algorithms")
 def algorithms():
     return [{"id": k, "name": a.name, "about": a.about} for k, a in REGISTRY.items()]
@@ -29,7 +39,7 @@ def upload(file: UploadFile):
         df = pd.read_csv(io.BytesIO(data))
     except Exception:
         raise HTTPException(400, "Could not read this file as CSV.")
-    return {"file_id": storage.save(data), "rows": len(df),
+    return {"file_id": storage.save(data), "rows": len(df), "preview": df.head(8).fillna("").astype(str).values.tolist(),
             "columns": [{"name": c, "type": pipeline.guess_type(df[c]),
                          "sample": ", ".join(map(str, df[c].dropna().unique()[:3]))} for c in df]}
 
