@@ -36,11 +36,15 @@ const algoCards=t=>grid(Object.entries(A).filter(([,v])=>v[0]==t).map(([id,v])=>
 function render(page){
  const q=new URLSearchParams(location.search),m=document.getElementById("main");
  document.getElementById("out").onclick=async()=>{await fetch("/api/logout",{method:"POST"});location="/login.html"};
+ if(page=="tasks"){m.append(h("h1",{},"Your tasks"));const box=h("div",{className:"grid"});m.append(box);
+  fetch("/api/tasks").then(r=>r.json()).then(list=>{if(!list.length)box.append(h("p",{},"No tasks yet. Train a model in the CSV workspace."));
+   list.forEach(t=>{const del=h("button",{},"Delete"),c=card(t.created+" UTC",t.title,t.summary,h("p",{},link("/workspace.html?task="+t.id+"#pdf","Download PDF")," ",link("/workspace.html?task="+t.id,"View","")," ",del));
+    del.onclick=async()=>{if(del.textContent=="Delete"){del.textContent="Confirm delete";return}await fetch("/api/tasks/"+t.id,{method:"DELETE"});c.remove()};box.append(c)})})}
  if(page=="home")m.append(h("h1",{},"How do machines learn from data?"),h("p",{},"Choose a learning type, read how it works, then apply it."),
-  grid(["supervised","unsupervised","reinforcement"].map(t=>card(TYPES[t][2],TYPES[t][0],TYPES[t][1],link("/type.html?id="+t,"Apply "+TYPES[t][0].split(" ")[0])))),
+  grid(["supervised","unsupervised","reinforcement"].map(t=>card("Learning type",TYPES[t][0],TYPES[t][1],link("/type.html?id="+t,"Apply "+TYPES[t][0].split(" ")[0])))),
   h("h2",{},"ML tasks and summaries"),grid(TASKS.map(([n,s])=>h("article",{className:"card"},h("h3",{},n),h("p",{},s)))));
  if(page=="hub")for(const [t,v] of Object.entries(TYPES))m.append(h("h2",{},v[0]),h("p",{},v[1]),algoCards(t),h("p",{},link("/type.html?id="+t,"Open the "+v[0].toLowerCase()+" page","")));
- if(page=="type"){const t=TYPES[q.get("id")]?q.get("id"):"supervised";m.append(link("/hub.html","← Algorithms hub",""),h("h1",{},TYPES[t][0]),h("p",{},TYPES[t][1]+" Tasks: "+TYPES[t][2]+"."),algoCards(t))}
+ if(page=="type"){const t=TYPES[q.get("id")]?q.get("id"):"supervised";m.append(link("/hub.html","← Algorithms hub",""),h("h1",{},TYPES[t][0]),h("p",{},TYPES[t][1]),algoCards(t))}
  if(page=="algo"){const id=A[q.get("id")]?q.get("id"):"regression",[t,name,what,how,when,watch,run]=A[id];
   m.append(link("/type.html?id="+t,"← "+TYPES[t][0],""),h("h1",{},name),h("p",{},what),grid([["How it works",how],["Use it when",when],["Watch out for",watch]].map(([a,b])=>h("article",{className:"card"},h("h3",{},a),h("p",{},b)))),
   h("p",{},run?link("/workspace.html?algo="+id,"Apply to my CSV"):"This one is explained here but cannot be run in the workspace yet."))}}

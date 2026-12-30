@@ -32,3 +32,15 @@ def start_session(email):
     token = secrets.token_urlsafe(32)
     sessions[token] = email
     return token
+
+def tasks_db():
+    con = sqlite3.connect("users.db")
+    con.execute("create table if not exists tasks(id integer primary key, email text, created text default current_timestamp, title text, steps text)")
+    return con
+
+def query(sql, args=()):
+    con = tasks_db()
+    with con:
+        rows = con.execute(sql, args).fetchall()
+    con.close()
+    return rows

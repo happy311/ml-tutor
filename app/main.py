@@ -1,4 +1,4 @@
-import io
+import io, json
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request as Http, Response, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -83,9 +83,41 @@ def upload(file: UploadFile):
                          "sample": ", ".join(map(str, df[c].dropna().unique()[:3]))} for c in df]}
 
 @app.post("/api/train")
-def start(req: Request):
+def start(req: Request, http: Http):
     if req.algorithm not in REGISTRY: raise HTTPException(404, "Unknown algorithm.")
-    return {"job_id": jobs.submit(lambda log: train.run(req, log))}
+    email = auth.sessions[http.cookies["session"]]
+    def run(log):
+        steps = []
+        def record(title, text, values=None):
+            steps.append({"title": title, "text": text, "values": values})
+            log(title, text, values)
+        train.run(req, record)
+        auth.query("insert into tasks(email,title,steps) values(?,?,?)",
+                   (email, f"{REGISTRY[req.algorithm].name}: {req.target}", json.dumps(steps, default=str)))
+    return {"job_id": jobs.submit(run)}
+
+def owner(http):
+    return auth.sessions[http.cookies["session"]]
+
+@app.get("/api/tasks")
+def tasks(http: Http):
+    rows = auth.query("select id,title,created,steps from tasks where email=? order by id desc", (owner(http),))
+    result = []
+    for i, title, created, steps in rows:
+        summary = [s["text"] for s in json.loads(steps) if s["title"] in ("Test result", "Data loaded", "Task chosen")]
+        result.append({"id": i, "title": title, "created": created, "summary": " ".join(summary)})
+    return result
+
+@app.get("/api/tasks/{task_id}")
+def task(task_id: int, http: Http):
+    rows = auth.query("select title,created,steps from tasks where id=? and email=?", (task_id, owner(http)))
+    if not rows: raise HTTPException(404, "Task not found.")
+    return {"title": rows[0][0], "created": rows[0][1], "steps": json.loads(rows[0][2])}
+
+@app.delete("/api/tasks/{task_id}")
+def delete_task(task_id: int, http: Http):
+    auth.query("delete from tasks where id=? and email=?", (task_id, owner(http)))
+    return {"ok": True}
 
 @app.get("/api/jobs/{job_id}")
 def status(job_id: str):

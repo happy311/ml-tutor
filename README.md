@@ -25,6 +25,9 @@ If `ANTHROPIC_API_KEY` is missing or the call fails, the tutor uses `OPENAI_API_
 Choose Create account on the first visit. Accounts are kept in `users.db`. Sessions end when the server restarts.
 Serve it over HTTPS when deployed, and set the session cookie to secure. Many hosts erase local files on redeploy, which removes accounts.
 
+## Tasks
+Each finished run is saved per account in `users.db` (results, graphs and a few sample values, not the whole dataset). Delete a task from the Tasks page. PDF uses the browser print window.
+
 ## Deploy (Render, as one example)
 1. Push this folder to a GitHub repository.
 2. On render.com choose New, then Web Service, and connect the repository.

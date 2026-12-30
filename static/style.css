@@ -7,3 +7,6 @@ main{max-width:1100px;margin:auto;padding:24px}.grid{display:grid;grid-template-
 .btn,button{display:inline-block;background:#9B2F00;color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;text-decoration:none;cursor:pointer}
 input{font:inherit;padding:10px;border:1px solid #E1BFB5;border-radius:8px;width:100%;box-sizing:border-box;margin:5px 0 12px}
 .login{max-width:400px;margin-top:8vh}
+header{background:#fff;position:sticky;top:0;z-index:2}header a{text-decoration:none;font-weight:500}
+main>h1{background:linear-gradient(90deg,#9B2F00,#e8730c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{box-shadow:0 4px 16px #5b4a4012;border-top:4px solid #e8730c}.card:hover{box-shadow:0 12px 28px #5b4a4026}
