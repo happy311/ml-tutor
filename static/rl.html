@@ -4,7 +4,7 @@
 <main><h1>Reinforcement learning playground</h1><p>Build a world, then watch an agent learn by trial and error.</p>
 <div class="card"><label>Game <select id="mode"><option value="taxi">Car: pick up and drop</option><option value="cookie">Collect cookies (up to 6)</option></select></label>
 <label>Rows <input id="rows" type="number" min="3" max="10" value="5"></label><label>Columns <input id="cols" type="number" min="3" max="10" value="5"></label>
-<label>Method <select id="algo"><option value="q">Q-learning</option><option value="sarsa">SARSA</option></select></label>
+<label>Method <select id="algo"><option value="q">Q-learning</option><option value="sarsa">SARSA</option><option value="dqn">Deep Q-network</option><option value="ppo">PPO</option></select></label>
 <label>Episodes <input id="eps" type="number" min="100" max="20000" value="3000"></label>
 <p>Pick a tool, then click cells:</p><div id="tools"></div><div id="grid"></div><button id="go">Train and show path</button><p id="msg" role="status"></p></div>
 <div id="out"></div></main>
@@ -32,11 +32,12 @@ function policy(){const cells=w.rows*w.cols;let html="";for(let mask=0;mask<2;ma
   html+=`<h3>${w.mode=="taxi"?(mask?"Best move with the passenger on board":"Best move before pick-up"):"Best move before any cookie is collected"}</h3><div style="display:grid;grid-template-columns:repeat(${w.cols},36px);gap:2px;text-align:center">`;
   for(let i=0;i<cells;i++){const q=result.Q[i+cells*m];html+=`<span style="background:#fdf3e8">${w.blocked.includes(i)?"■":q.every(v=>v==0)?"·":MOVES[q.indexOf(Math.max(...q))][2]}</span>`}html+="</div>"}return html}
 $("go").onclick=()=>{clearInterval(timer);if(w.mode=="cookie"&&!w.cookies.length)return $("msg").textContent="Add at least one cookie.";
- if(!reachable(w))return $("msg").textContent="Something is walled off. Remove a block.";$("msg").textContent="Learning…";
+ if(!reachable(w))return $("msg").textContent="Something is walled off. Remove a block.";$("msg").textContent=$("algo").value=="ppo"?"Learning… PPO can take half a minute and the page will pause.":"Learning…";
  setTimeout(()=>{const episodes=Math.min(20000,Math.max(100,+$("eps").value||3000));result=learn(w,{algo:$("algo").value,episodes});path=result.path;
   $("msg").textContent=result.done?`Solved in ${path.length-1} moves.`:"Not solved yet. Try more episodes.";
-  const rule=$("algo").value=="q"?"Q-learning: Q(s,a) += α [r + γ · max Q(s′,·) − Q(s,a)]. It learns from the best next move.":"SARSA: Q(s,a) += α [r + γ · Q(s′,a′) − Q(s,a)]. It learns from the move it actually takes next.";
+  const rule=$("algo").value=="dqn"?"Deep Q-network: a small neural network estimates Q(s,a). It learns from random past moves (replay) and aims at a slowly updated copy of itself.":$("algo").value=="ppo"?"PPO: one network picks moves, another judges them. The move probabilities are only allowed to change by about 20% per update.":$("algo").value=="q"?"Q-learning: Q(s,a) += α [r + γ · max Q(s′,·) − Q(s,a)]. It learns from the best next move.":"SARSA: Q(s,a) += α [r + γ · Q(s′,a′) − Q(s,a)]. It learns from the move it actually takes next.";
   $("out").innerHTML=`<div class="card"><h2>How it learned</h2><p>${rule}</p><p>Rewards: each move −1, hitting a wall −3, collecting +10, finishing +30. α = 0.2, γ = 0.95. It explores a lot at first, then less.</p>${chart(result.rewards)}${policy()}</div>`;
   let at=0;timer=setInterval(()=>{draw(at);if(++at>=path.length)clearInterval(timer)},350)},30)};
 ["mode","rows","cols"].forEach(id=>$(id).onchange=reset);reset();
 </script>
+<script src="/chat.js"></script>

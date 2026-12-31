@@ -1,3 +1,4 @@
+import copy
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
@@ -5,7 +6,8 @@ from . import predict, compare, more, pipeline, storage
 from .algorithms import REGISTRY
 
 def run(req, log):
-    algo = REGISTRY[req.algorithm]
+    algo = copy.copy(REGISTRY[req.algorithm])
+    algo.params = {**algo.inputs, **{k: v for k, v in req.params.items() if k in algo.inputs}}
     df = storage.load(req.csv)
     if getattr(algo, "unsupervised", False):
         features = [c for c in req.features if c in df and c != req.target]

@@ -4,6 +4,7 @@ class Algorithm:
     about = ""
     tasks = ()
     scale = False
+    inputs, params = {}, {}
 
     def build(self, task): raise NotImplementedError
     def explain(self, model, names, task, log): raise NotImplementedError

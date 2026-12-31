@@ -47,11 +47,11 @@ def openai(key, system, history):
          "messages": [{"role": "system", "content": system}, *history]})
     return data["choices"][0]["message"]["content"]
 
-def ask(history, csv, job_id):
+def ask(history, csv, job_id, general=False):
     """Tries Anthropic first; uses OpenAI if the key is missing or the call fails."""
     recent = history[-9:]
     if recent[0]["role"] != "user": recent = recent[1:]
-    system = SYSTEM + "\n\n" + context(csv, job_id)
+    system = "You are a helpful assistant. Answer clearly in plain text." if general else SYSTEM + "\n\n" + context(csv, job_id)
     for env, call in [("ANTHROPIC_API_KEY", anthropic), ("OPENAI_API_KEY", openai)]:
         key = os.getenv(env)
         if not key: continue

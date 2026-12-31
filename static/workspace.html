@@ -53,7 +53,7 @@ header a{background:#fff;border:1px solid #eadfd2;border-radius:10px;padding:8px
 <header><b>ML Tutor</b><a href="/">1. Learning paradigms</a><a href="/hub.html">2. Algorithms hub</a><a href="/workspace.html">3. CSV workspace</a><a href="/images.html">Images</a><a href="/rl.html">RL playground</a><a href="/tasks.html">Tasks</a></header><script>document.querySelectorAll("header a").forEach(a=>a.classList.toggle("active",a.pathname==location.pathname||(a.pathname=="/"&&location.pathname=="/index.html")))</script>
 <div class="layout"><main>
 <section class="panel"><h2>Choose a CSV and pick what to predict</h2><p>Pick an algorithm, then upload your data.</p>
-<div id="cards"></div><p><input type="file" id="file" accept=".csv"></p>
+<div id="cards"></div><p id="settings"></p><p><input type="file" id="file" accept=".csv"></p>
 <div id="setup" hidden>
 <p>Predict <select id="target"></select></p>
 <p>Check the input columns and fix any wrong type.</p>
@@ -72,7 +72,7 @@ const el=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textCo
 async function api(url,opts){const r=await fetch(url,opts),d=await r.json();if(!r.ok)throw Error(typeof d.detail=="string"?d.detail:"Request failed");return d}
 const fail=e=>{$("msg").textContent=e.message;$("run").disabled=false};
 api("/api/algorithms").then(list=>list.forEach(a=>{const b=el("button");b.className="card"+(a.id==algo?" on":"");b.append(el("strong",a.name),el("br"),a.about);
-b.onclick=()=>{algo=a.id;clearRun();document.querySelectorAll(".card").forEach(c=>c.classList.toggle("on",c==b))};$("cards").append(b)})).catch(fail);
+b.onclick=()=>{algo=a.id;settings(a.inputs);clearRun();document.querySelectorAll(".card").forEach(c=>c.classList.toggle("on",c==b))};$("cards").append(b);if(a.id==algo)settings(a.inputs)})).catch(fail);
 $("th").oninput=e=>$("thv").value=e.target.value;
 $("file").onchange=async e=>{const body=new FormData();body.append("file",e.target.files[0]);$("setup").hidden=true;$("steps").textContent="";$("msg").textContent="Reading file…";
 try{const d=await api("/api/upload",{method:"POST",body});csvText=await e.target.files[0].text();clearRun();$("cols").textContent="";$("target").textContent="";
@@ -82,7 +82,7 @@ const tr=el("tr");[box,c.name,sel,c.sample].forEach(x=>{const td=el("td");td.app
 $("target").selectedIndex=columns.length-1;
 const paint=()=>{const t=$("preview"),hit=$("target").selectedIndex;t.textContent="";[columns.map(c=>c.name),...d.preview].forEach((r,n)=>{const tr=el("tr");r.forEach((v,i)=>{const c=el(n?"td":"th",v);if(i==hit)c.className="hit";tr.append(c)});t.append(tr)})};$("target").onchange=paint;paint();$("prev").hidden=false;jobId=null;$("setup").hidden=false;$("msg").textContent=d.rows+" rows loaded."}catch(x){fail(x)}};
 $("run").onclick=async()=>{clearRun();const target=$("target").value;$("report").textContent="Summary: "+algo+", predicting "+target+" ("+new Date().toLocaleDateString()+")";$("run").disabled=true;$("steps").textContent="";$("msg").textContent="Working…";
-try{const {job_id}=await api("/api/train",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({csv:csvText,algorithm:algo,target,threshold:+$("th").value,
+try{const {job_id}=await api("/api/train",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({params:Object.fromEntries([...$("settings").querySelectorAll("input")].map(i=>[i.name,+i.value])),csv:csvText,algorithm:algo,target,threshold:+$("th").value,
 features:columns.filter(c=>c.box.checked&&c.sel.value!="ignore"&&c.name!=target).map(c=>c.name),types:Object.fromEntries(columns.map(c=>[c.name,c.sel.value]))})});jobId=job_id;poll(job_id)}catch(x){fail(x)}};
 const COL=["#e8730c","#1f9d7a","#ff8a80","#a9b8ff","#e6a8ff"];
 function svg(tag,at,text){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in at)e.setAttribute(k,at[k]);if(text!=null)e.textContent=text;return e}
@@ -130,6 +130,7 @@ const box=el("div");for(const [k,x] of Object.entries(v)){box.append(el("strong"
 async function poll(id){try{const j=await api("/api/jobs/"+id);if(id!==jobId)return;
 addSteps(j.steps.slice($("steps").children.length));
 if(j.status=="running")return setTimeout(()=>poll(id),700);$("msg").textContent=j.status=="done"?"Done.":j.error;$("run").disabled=false;$("pdf").hidden=j.status!="done";if(j.status=="done")predictForm(id)}catch(x){fail(x)}}
+function settings(inputs){const p=$("settings");p.textContent="";for(const [k,v] of Object.entries(inputs||{})){const l=el("label",k.replace("_"," ")+" "),i=el("input");i.type="number";i.step="any";i.name=k;i.value=v;l.append(i," ");p.append(l)}}
 function clearRun(){jobId=null;$("predict").textContent="";$("steps").textContent="";$("report").textContent="";$("msg").textContent="";$("pdf").hidden=true;$("run").disabled=false}
 $("setup").addEventListener("change",clearRun);
 $("pdf").onclick=()=>{document.querySelectorAll("#steps details").forEach(d=>d.open=true);window.print()};
@@ -146,3 +147,4 @@ const saved=new URLSearchParams(location.search).get("task");
 if(saved){document.querySelectorAll(".panel,aside").forEach(x=>x.style.display="none");document.querySelector(".layout").style.display="block";
 api("/api/tasks/"+encodeURIComponent(saved)).then(t=>{$("report").textContent="Summary: "+t.title+" ("+t.created+" UTC)";addSteps(t.steps);$("pdf").hidden=false;if(location.hash=="#pdf")setTimeout(()=>$("pdf").click(),1500)}).catch(e=>$("report").textContent=e.message)}
 </script>
+<script src="/chat.js"></script>

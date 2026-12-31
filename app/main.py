@@ -18,6 +18,7 @@ class Request(BaseModel):
     features: list[str]
     types: dict[str, str]
     threshold: float = 0.1
+    params: dict[str, float] = {}
 
 class Question(BaseModel):
     history: list[dict[str, str]]
@@ -66,9 +67,14 @@ def logout(request: Http, response: Response):
     response.delete_cookie("session")
     return {"ok": True}
 
+@app.post("/api/chat")
+def chat(q: Question):
+    if not q.history: raise HTTPException(400, "Ask a question first.")
+    return {"answer": agent.ask(q.history, None, None, general=True)}
+
 @app.get("/api/algorithms")
 def algorithms():
-    return [{"id": k, "name": a.name, "about": a.about} for k, a in REGISTRY.items()]
+    return [{"id": k, "name": a.name, "about": a.about, "inputs": a.inputs} for k, a in REGISTRY.items()]
 
 @app.post("/api/upload")
 def upload(file: UploadFile):

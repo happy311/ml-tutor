@@ -21,3 +21,4 @@ async function poll(id){try{const j=await api("/api/jobs/"+id);if(id!==job)retur
 if(j.status=="running")return setTimeout(()=>poll(id),1000);msg.textContent=j.status=="done"?"Done. This summary is also on the Tasks page.":j.error;document.getElementById("try").hidden=j.status!="done"}catch(x){msg.textContent=x.message}}
 one.onchange=async()=>{pic.src=URL.createObjectURL(one.files[0]);pic.hidden=false;out.textContent="Predicting…";const body=new FormData();body.append("file",one.files[0]);try{const d=await api("/api/predict_image/"+job,{method:"POST",body});out.textContent="";out.append(el("h3","Prediction: "+d.prediction),show(d.chances))}catch(x){out.textContent=x.message}};
 </script>
+<script src="/chat.js"></script>

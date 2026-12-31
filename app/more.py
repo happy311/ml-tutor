@@ -1,6 +1,6 @@
 """Extra cards. Each entry is a name, an explanation, a model and one setting to vary."""
 import numpy as np
-from sklearn.cluster import KMeans
+from sklearn.cluster import KMeans, DBSCAN
 from sklearn.decomposition import PCA
 from sklearn.ensemble import (RandomForestClassifier as RFC, RandomForestRegressor as RFR,
     GradientBoostingClassifier as GBC, GradientBoostingRegressor as GBR, ExtraTreesClassifier as ETC,
@@ -94,3 +94,48 @@ for key, spec in SPECS.items():
     REGISTRY[key] = Simple(spec)
     LABS[key] = lab(REGISTRY[key])
 REGISTRY["kmeans"], REGISTRY["pca"] = Clusters(), Components()
+
+class Deep(Algorithm):
+    scale, tasks, inputs = True, BOTH, {"epochs": 60, "learning_rate": 0.005}
+    def __init__(self, kind, name, about):
+        self.kind, self.name, self.about = kind, name, about
+    def build(self, task):
+        from .deep import Net
+        return Net(self.kind, task, self.params["epochs"], self.params["learning_rate"])
+    def explain(self, m, names, task, log):
+        log("How it works", self.about)
+        log("Training loss", "Lower is better.", chart("epoch", "loss", [series("loss", range(1, len(m.losses) + 1), m.losses)]))
+        if self.kind == "tabnet":
+            log("Which features matter most", "Average attention each column received.", {n: float(v) for n, v in zip(names, m.net.used)})
+
+class Density(Algorithm):
+    name, about, tasks, unsupervised = "DBSCAN", "Group crowded points and flag lonely ones.", (), True
+    inputs = {"eps": 0.8, "min_samples": 5}
+    def run(self, X, names, target, log):
+        labels = DBSCAN(eps=max(self.params["eps"], 0.01), min_samples=max(int(self.params["min_samples"]), 1)).fit_predict(X)
+        groups = sorted(set(labels))
+        title = lambda g: "outliers" if g == -1 else f"group {g + 1}"
+        log("How DBSCAN works", "Rows with at least min_samples neighbours within distance eps form a group. Lonely rows are outliers.")
+        log("Group sizes", "If nearly all rows are outliers, raise eps.", {title(g): int((labels == g).sum()) for g in groups})
+        if X.shape[1] > 1:
+            p = PCA(2).fit_transform(X)
+            log("The groups", "Drawn in two dimensions.", chart("component 1", "component 2",
+                dots=[series(title(g), p[labels == g, 0], p[labels == g, 1]) for g in groups[:5]]))
+
+class Encoder(Algorithm):
+    name, about, tasks, unsupervised = "Autoencoder", "Rebuild rows through a narrow layer to find unusual ones.", (), True
+    inputs = {"bottleneck": 2, "epochs": 300}
+    def run(self, X, names, target, log):
+        k = min(max(int(self.params["bottleneck"]), 1), X.shape[1])
+        net = MLPRegressor(hidden_layer_sizes=(16, k, 16), max_iter=min(max(int(self.params["epochs"]), 10), 1000), random_state=0).fit(X, X)
+        err = np.mean((net.predict(X).reshape(X.shape) - X) ** 2, axis=1)
+        log("How it works", f"Each row is squeezed into {k} numbers and rebuilt. A large rebuilding error means the row is unusual.")
+        log("Training loss", "Lower is better.", chart("epoch", "loss", [series("loss", range(len(net.loss_curve_)), net.loss_curve_)]))
+        log("Most unusual rows", "Rebuilding error, using row numbers among the rows analysed.", {f"row {i + 1}": float(err[i]) for i in np.argsort(err)[::-1][:5]})
+
+for key, name, about in [("tabnet", "TabNet (simplified)", "Attention picks which columns to read at each of three steps."),
+                         ("resnet", "Tabular ResNet", "Shortcut links add each block's input to its output."),
+                         ("cnn", "1D CNN", "Filters slide across neighbouring columns, so column order matters.")]:
+    REGISTRY[key] = Deep(key, name, about)
+    LABS[key] = lambda *a: None
+REGISTRY["dbscan"], REGISTRY["autoencoder"] = Density(), Encoder()
